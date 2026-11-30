@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-11-30-julkal-gator1';</script>
+    <script>window.BUILD_VERSION = '2026-11-30-julkal-gator2';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2759,6 +2759,8 @@
     .jul-ruta-topp { display:flex; justify-content:space-between; align-items:center; }
     .jul-ruta-datum { font-size:13px; font-weight:800; color:#fff; background:#c62828; border-radius:999px; padding:3px 12px; }
     .jul-ruta[data-k='matte'] .jul-ruta-datum { background:#6d28d9; }
+    .jul-ruta[data-k='gator'] .jul-ruta-datum { background:#0b7a7a; }
+    .jul-ruta[data-k='gator'] .jul-ruta-text { font-size:26px; font-weight:700; }
     .jul-ruta-x { border:none; background:#f2f2f7; border-radius:50%; width:32px; height:32px; font-size:15px; cursor:pointer; }
     .jul-ruta-titel { font-size:26px; font-weight:900; color:#b71c1c; margin:12px 0 8px; }
     .jul-ruta[data-k='matte'] .jul-ruta-titel { color:#6d28d9; }
@@ -2766,7 +2768,6 @@
     .jul-ruta-svar { margin-top:14px; font-size:21px; font-weight:800; color:#15803d; background:#ecfdf3; border:2px dashed #86efac; border-radius:14px; padding:10px 14px; animation:popIn .3s ease; }
     .jul-ruta-knappar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
     .jul-ram[data-k='gator'] { background:radial-gradient(ellipse at top, #0f8a8a 0%, #0b5c5f 60%, #073c3f 100%); }
-    .jul-ram[data-k='gator'] .jul-lucka, .jul-ram[data-k='gator'] .jul-lucka-inne, .jul-ram[data-k='gator'] .jul-tom { min-height:170px; }
     .jul-gata-lbl { font-size:11px; font-weight:800; color:#fff; background:#0b7a7a; border-radius:999px; padding:1px 8px; }
     .jul-gata-txt { font-size:12.5px; line-height:1.25; }
     .jul-svar-lbl { font-size:11px; font-weight:800; color:#fff; background:#16a34a; border-radius:999px; padding:1px 8px; }
@@ -15768,8 +15769,8 @@
             }
         },
         gator: {
-            flik:'🧩 Gåtor', rubrik:'Gåtkalendern', under:'En ny gåta varje dag – kan du lösa den?', steg:true,
-            fot:'<b>Klicka en gång</b> för gåtan – <b>klicka igen</b> för svaret – <b>en gång till</b> stänger luckan.',
+            flik:'🧩 Gåtor', rubrik:'Gåtkalendern', under:'En ny gåta varje dag – kan du lösa den?', popup:true, etikett:'Gåta',
+            fot:'<b>Fundera och gissa</b> – klicka på <b>Visa svar</b> när alla har gissat!',
             // Gåtorna hämtas ur widgeten Gåtor (GATOR_BANK), valda för att passa vintern och julen
             dagar:{
                 1:{ bank:41 },
@@ -15892,7 +15893,8 @@
             }
         }
         function julVisaRuta(kal, d, stangLucka){
-            const inn = kal.dagar[d]; if(!inn) return;
+            let inn = kal.dagar[d]; if(!inn) return;
+            if(inn.bank !== undefined && typeof GATOR_BANK !== 'undefined'){ const g = GATOR_BANK[inn.bank]; if(!g) return; inn = { f:g.q, s:g.a }; }
             const nr = Object.keys(kal.dagar).map(Number).sort((a,b)=>a-b).indexOf(d)+1;
             const wd = new Date(ar, 11, d).getDay();
             const ov = document.createElement('div'); ov.className='jul-ov';
