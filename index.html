@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-11-24-lasf-rubriker1';</script>
+    <script>window.BUILD_VERSION = '2026-11-30-julkal-gator1';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2765,6 +2765,12 @@
     .jul-ruta-text { font-size:22px; font-weight:600; line-height:1.5; color:#1f2937; }
     .jul-ruta-svar { margin-top:14px; font-size:21px; font-weight:800; color:#15803d; background:#ecfdf3; border:2px dashed #86efac; border-radius:14px; padding:10px 14px; animation:popIn .3s ease; }
     .jul-ruta-knappar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    .jul-ram[data-k='gator'] { background:radial-gradient(ellipse at top, #0f8a8a 0%, #0b5c5f 60%, #073c3f 100%); }
+    .jul-ram[data-k='gator'] .jul-lucka, .jul-ram[data-k='gator'] .jul-lucka-inne, .jul-ram[data-k='gator'] .jul-tom { min-height:170px; }
+    .jul-gata-lbl { font-size:11px; font-weight:800; color:#fff; background:#0b7a7a; border-radius:999px; padding:1px 8px; }
+    .jul-gata-txt { font-size:12.5px; line-height:1.25; }
+    .jul-svar-lbl { font-size:11px; font-weight:800; color:#fff; background:#16a34a; border-radius:999px; padding:1px 8px; }
+    .jul-svar-txt { font-size:15px; font-weight:900; color:#15803d; line-height:1.25; animation:popIn .3s ease; }
     .jul-ctrl { display:flex; gap:6px; justify-content:center; margin-top:8px; }
     /* SKÄMT */
     .skamt-widget .widget-body { padding:12px 14px; }
@@ -15761,6 +15767,27 @@
                 18:{ t:'Julmönstret', f:'Mönstret fortsätter: 🎄 ⭐ ⭐ 🎄 ⭐ ⭐ 🎄 ⭐ ⭐ … Vilken symbol står på plats nummer 20?', s:'⭐ – mönstret har 3 delar. 20 = 6 · 3 + 2, så plats 20 är samma som plats 2.' }
             }
         },
+        gator: {
+            flik:'🧩 Gåtor', rubrik:'Gåtkalendern', under:'En ny gåta varje dag – kan du lösa den?', steg:true,
+            fot:'<b>Klicka en gång</b> för gåtan – <b>klicka igen</b> för svaret – <b>en gång till</b> stänger luckan.',
+            // Gåtorna hämtas ur widgeten Gåtor (GATOR_BANK), valda för att passa vintern och julen
+            dagar:{
+                1:{ bank:41 },
+                2:{ bank:44 },
+                3:{ bank:12 },
+                4:{ bank:43 },
+                7:{ bank:20 },
+                8:{ bank:37 },
+                9:{ bank:49 },
+                10:{ bank:58 },
+                11:{ bank:52 },
+                14:{ bank:9 },
+                15:{ bank:106 },
+                16:{ bank:95 },
+                17:{ bank:98 },
+                18:{ bank:108 }
+            }
+        },
         saga: {
             flik:'📖 Julsaga', rubrik:'Det försvunna julljuset', under:'En julsaga i 14 delar – en ny del varje dag', popup:true, etikett:'Del',
             fot:'<b>Vad tror du händer härnäst?</b> Gissa innan nästa lucka öppnas!',
@@ -15785,8 +15812,8 @@
     function createJulkalender(config){
         const body = createWidget('JULKALENDER', 640, 'jul-widget', config);
         const widget = body.parentElement.parentElement;
-        let st = { flik:'kladsel', oppna:{ kladsel:[], vardegrund:[], matte:[], saga:[] } };
-        if(config && config.data){ if(config.data.flik) st.flik = config.data.flik; if(config.data.oppna) st.oppna = Object.assign(st.oppna, config.data.oppna); }
+        let st = { flik:'kladsel', oppna:{ kladsel:[], vardegrund:[], matte:[], saga:[], gator:[] }, svar:{ gator:[] } };
+        if(config && config.data){ if(config.data.flik) st.flik = config.data.flik; if(config.data.oppna) st.oppna = Object.assign(st.oppna, config.data.oppna); if(config.data.svar) st.svar = Object.assign(st.svar, config.data.svar); }
         const persist = ()=>{ widget.dataset.julkal = JSON.stringify(st); saveBoardState(); };
         widget.dataset.julkal = JSON.stringify(st);
         const VECKODAG = ['Söndag','Måndag','Tisdag','Onsdag','Torsdag','Fredag','Lördag'];
@@ -15819,7 +15846,10 @@
             const idag = (nu.getMonth()===11 && nu.getFullYear()===ar) ? nu.getDate() : 0;
             for(let d=1; d<=18; d++){
                 const wd = new Date(ar, 11, d).getDay(); if(wd===0 || wd===6) continue;
-                const innehall = kal.dagar[d];
+                let innehall = kal.dagar[d];
+                if(innehall && innehall.bank !== undefined && typeof GATOR_BANK !== 'undefined'){ const g = GATOR_BANK[innehall.bank]; innehall = g ? { f:g.q, s:g.a } : null; }
+                if(kal.steg && !st.svar[st.flik]) st.svar[st.flik] = [];
+                const visarSvar = kal.steg && st.svar[st.flik].indexOf(d) > -1;
                 const oppen = st.oppna[st.flik].indexOf(d) > -1;
                 const el = document.createElement('div');
                 el.className = 'jul-lucka' + (oppen ? ' oppen' : '') + (d===idag ? ' idag' : '');
@@ -15831,13 +15861,24 @@
                             <div class='jul-datum'>${VECKODAG[wd]} ${d}/12</div>
                             ${kal.popup ? `<div class='jul-etikett'>${kal.etikett} ${Object.keys(kal.dagar).map(Number).sort((a,b)=>a-b).indexOf(d)+1}</div>` : ''}
                             ${innehall && innehall.t ? `<div class='jul-titel' style='color:${innehall.c||'#c62828'}'>${innehall.t}</div>` : ''}
-                            ${kal.popup ? `<div class='jul-las'>👆 Klicka för att ${st.flik==='saga'?'läsa':'visa'}</div>` : `<div class='jul-text'>${innehall ? innehall.f : '🎁'}</div>`}
+                            ${kal.steg ? (visarSvar
+                                ? `<div class='jul-svar-lbl'>✅ Svar</div><div class='jul-svar-txt'>${innehall ? innehall.s : ''}</div>`
+                                : `<div class='jul-gata-lbl'>🧩 Gåta</div><div class='jul-text jul-gata-txt'>${innehall ? innehall.f : '🎁'}</div>`)
+                              : kal.popup ? `<div class='jul-las'>👆 Klicka för att ${st.flik==='saga'?'läsa':'visa'}</div>` : `<div class='jul-text'>${innehall ? innehall.f : '🎁'}</div>`}
                         </div>
                     </div>`;
                 el.onclick = (e)=>{
                     e.stopPropagation();
                     const lista = st.oppna[st.flik]; const i = lista.indexOf(d);
                     // NYTT: Matte och Julsaga har mer text - de visas stort i en ruta. Luckan stängs via rutan.
+                    // NYTT: Gåtor i två steg: stängd -> gåtan -> svaret -> stängd
+                    if(kal.steg){
+                        const sv = st.svar[st.flik];
+                        if(i===-1){ lista.push(d); el.classList.add('oppen'); persist(); return; }          // steg 1: luckan vänds, gåtan syns
+                        if(sv.indexOf(d)===-1){ sv.push(d); persist(); render(); return; }                   // steg 2: svaret
+                        lista.splice(i,1); sv.splice(sv.indexOf(d),1); el.classList.remove('oppen'); persist(); // stäng
+                        setTimeout(render, 600); return;
+                    }
                     if(kal.popup){
                         if(i===-1){ lista.push(d); el.classList.add('oppen'); el.title='Klicka för att visa igen'; persist(); }
                         julVisaRuta(kal, d, ()=>{ const j=st.oppna[st.flik].indexOf(d); if(j>-1) st.oppna[st.flik].splice(j,1); el.classList.remove('oppen'); el.title='Klicka för att öppna luckan'; persist(); });
@@ -15882,7 +15923,7 @@
             (document.getElementById('cb-app-wrapper')||document.body).appendChild(ov);
         }
         body.querySelectorAll('.jul-tab').forEach(b=> b.onclick = (e)=>{ e.stopPropagation(); st.flik = b.dataset.k; render(); persist(); });
-        q('.jul-stang').onclick = (e)=>{ e.stopPropagation(); st.oppna[st.flik] = []; render(); persist(); };
+        q('.jul-stang').onclick = (e)=>{ e.stopPropagation(); st.oppna[st.flik] = []; if(st.svar[st.flik]) st.svar[st.flik] = []; render(); persist(); };
         q('.jul-idag').onclick = (e)=>{ e.stopPropagation();
             const sista = (nu.getMonth()===11 && nu.getFullYear()===ar) ? nu.getDate() : (nu > new Date(ar,11,31) ? 31 : 0);
             st.oppna[st.flik] = Object.keys(JUL_KAL[st.flik].dagar).map(Number).filter(d=> d<=sista);
