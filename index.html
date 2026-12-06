@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-11-30-julkal-gator2';</script>
+    <script>window.BUILD_VERSION = '2026-12-06-vinter1';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -34787,6 +34787,93 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         const tulipRow=(seed,y,n,colors,scale)=>{ const r=det(seed); let o=''; for(let i=0;i<n;i++){ const x=((1600/n)*i+r()*18-9)|0; const c=colors[(r()*colors.length)|0]; o+=`<g transform='translate(${x},${y}) scale(${scale})'><rect x='-2' y='0' width='4' height='22' fill='#3a9d3a'/><path d='M-8 -4 Q0 -22 8 -4 Q0 2 -8 -4Z' fill='${c}'/></g>`; } return o; };
         const butterflies=(seed,n)=>{ const r=det(seed); let o=''; for(let i=0;i<n;i++){ const x=(r()*1600)|0, y=(r()*400+220)|0, sc=(r()*0.5+0.6), rot=((r()*30-15))|0; const c=['#ff8cc6','#ffd43b','#74c0fc','#ff922b'][(r()*4)|0]; o+=`<g transform='translate(${x},${y}) rotate(${rot}) scale(${sc.toFixed(2)})' fill='${c}'><ellipse cx='-7' cy='-4' rx='7' ry='10'/><ellipse cx='7' cy='-4' rx='7' ry='10'/><ellipse cx='-6' cy='7' rx='5' ry='7'/><ellipse cx='6' cy='7' rx='5' ry='7'/><rect x='-1' y='-10' width='2' height='20' fill='#3a2418'/></g>`; } return o; };
         const waves=(seed)=>{ const r=det(seed); let o=''; for(let i=0;i<7;i++){ const y=(450+i*28+((r()*10)|0)); o+=`<path d='M0 ${y} Q 200 ${y-10} 400 ${y} T 800 ${y} T 1200 ${y} T 1600 ${y}' stroke='#ffffff' stroke-width='2.5' fill='none' opacity='${(0.5-i*0.055).toFixed(2)}'/>`; } return o; };
+        const vinterSvg=()=>{
+            const r=det(2026), R=(a,b)=>a+r()*(b-a), f=n=>n.toFixed(1);
+            // Gran med hängande grenvåningar och snö på varje våning
+            const gran=(x,y,h,col,snow,shade)=>{ let o=`<rect x='${f(x-h*0.018)}' y='${f(y-h*0.07)}' width='${f(h*0.036)}' height='${f(h*0.08)}' fill='#3b2a20'/>`; const n=Math.max(6,Math.round(h/26)); for(let i=0;i<n;i++){ const t0=i/n, t1=(i+1)/n; const yb=y-h*0.05-h*0.92*t0+R(-2,2), yt=y-h*0.05-h*0.92*t1-h*0.09; const w=(h*0.29*(1-t0*0.93)+h*0.015)*R(0.85,1.12); const sag=h*0.03*(1-t0*0.5); const wl=w*R(0.85,1.1), wr=w*R(0.85,1.1);
+                // undre kant med flera hängande grentoppar
+                const m=4; let bot=''; for(let k=-(m-1);k<=m-1;k++){ const xx=x+(k/m)*(k<0?wl:wr); const yy=yb-sag*(1-Math.abs(k)/m)*1.1+((k%2)?sag*0.5:0)+R(-1.5,1.5); bot+=` L${f(xx)} ${f(yy)}`; }
+                o+=`<path d='M${f(x)} ${f(yt)} C ${f(x-wl*0.3)} ${f(yt+(yb-yt)*0.45)} ${f(x-wl*0.75)} ${f(yb-sag*0.3)} ${f(x-wl)} ${f(yb+sag*0.6)}${bot} L${f(x+wr)} ${f(yb+sag*0.6)} C ${f(x+wr*0.75)} ${f(yb-sag*0.3)} ${f(x+wr*0.3)} ${f(yt+(yb-yt)*0.45)} ${f(x)} ${f(yt)} Z' fill='${col}'/>`;
+                if(snow && (i===n-1 || r()<0.85)){ const amt=R(0.45,1); const sb=yb-(yb-yt)*R(0.14,0.3); o+=`<path d='M${f(x)} ${f(yt+1)} C ${f(x-wl*0.3)} ${f(yt+(sb-yt)*0.5)} ${f(x-wl*0.65*amt)} ${f(sb-sag*0.2)} ${f(x-wl*0.9*amt)} ${f(sb+sag*0.35)} Q ${f(x-wl*0.55*amt)} ${f(sb-sag*1.2)} ${f(x-wl*0.25)} ${f(sb-sag*0.5)} Q ${f(x-wl*0.05)} ${f(sb-sag*1.5)} ${f(x+wr*0.2)} ${f(sb-sag*0.7)} Q ${f(x+wr*0.6*amt)} ${f(sb-sag*1.6)} ${f(x+wr*0.88*amt)} ${f(sb+sag*0.25)} C ${f(x+wr*0.6*amt)} ${f(sb-sag*0.3)} ${f(x+wr*0.3)} ${f(yt+(sb-yt)*0.5)} ${f(x)} ${f(yt+1)} Z' fill='${snow}'/>`; if(shade) o+=`<path d='M${f(x-wl*0.25)} ${f(sb-sag*0.5)} Q ${f(x-wl*0.05)} ${f(sb-sag*1.5)} ${f(x+wr*0.2)} ${f(sb-sag*0.7)} Q ${f(x+wr*0.6*amt)} ${f(sb-sag*1.6)} ${f(x+wr*0.88*amt)} ${f(sb+sag*0.25)} Q ${f(x+wr*0.4)} ${f(sb-sag*0.3)} ${f(x-wl*0.25)} ${f(sb-sag*0.2)} Z' fill='${shade}' opacity='0.5'/>`; } }
+                o+=`<path d='M${f(x)} ${f(y-h*1.06)} L${f(x-h*0.012)} ${f(y-h*0.93)} L${f(x+h*0.012)} ${f(y-h*0.93)} Z' fill='${col}'/>`; return o; };
+            // Bergskedja: toppar med solbelysta (höger) och skuggade (vänster) sidor
+            const rygg=(y0,toppar,ruff,seed2,it)=>{ const r2=det(seed2); let p=[[-80,y0-40]]; toppar.forEach(t=>p.push(t)); p.push([1680,y0-30]); for(let k=0;k<it;k++){ const q=[p[0]]; for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i], d=Math.abs(b[0]-a[0]); q.push([(a[0]+b[0])/2+(r2()-0.5)*d*0.12,(a[1]+b[1])/2+(r2()-0.5)*d*ruff]); q.push(b); } p=q; } return p; };
+            const berg=(y0,toppar,ruff,seed2,base,rock)=>{ const it=5, st=1<<it, p=rygg(y0,toppar,ruff,seed2,it), r2=det(seed2+7); const L=pts=>pts.map(q=>`L${f(q[0])} ${f(q[1])}`).join(' ');
+                let o=`<path d='M-80 ${y0+60} ${L(p)} L1680 ${y0+60} Z' fill='${base}'/><g clip-path='url(#vbk${seed2})'><g filter='url(#vbl4)'>`;
+                for(let j=1;j<=toppar.length;j++){ const pi=j*st; // topp-index
+                    // dal till höger/vänster = lägsta punkt fram till nästa/föregående topp
+                    let vr=pi, vl=pi; for(let i=pi;i<=Math.min(p.length-1,pi+st);i++) if(p[i][1]>p[vr][1]) vr=i; for(let i=pi;i>=Math.max(0,pi-st);i--) if(p[i][1]>p[vl][1]) vl=i;
+                    const P=p[pi]; const ljus=p.slice(pi,vr+1); const v=p[vr];
+                    o+=`<path d='M${f(P[0])} ${f(P[1])} ${L(ljus)} L${f(v[0]-(v[0]-P[0])*0.15)} ${f(y0+30)} L${f(P[0]+(v[0]-P[0])*0.2)} ${f(y0+30)} Z' fill='url(#vlit)'/>`;
+                    const sk=p.slice(vl,pi+1); const w=p[vl];
+                    o+=`<path d='M${f(w[0])} ${f(w[1])} ${L(sk)} L${f(P[0]-(P[0]-w[0])*0.25)} ${f(P[1]+(y0-P[1])*0.75)} L${f(w[0]+(P[0]-w[0])*0.3)} ${f(y0+30)} Z' fill='url(#vskug)'/>`;
+                }
+                // klippribbor (raviner) från lokala småtoppar, ner åt vänster i skugga
+                for(let i=3;i<p.length-3;i+=2){ const q=p[i]; if(q[1]<p[i-2][1]&&q[1]<p[i+2][1]&&r2()<0.7){ const len=(y0-q[1])*R(0.3,0.6); o+=`<path d='M${f(q[0])} ${f(q[1]+2)} q ${f(-len*0.15)} ${f(len*0.4)} ${f(-len*0.32)} ${f(len)} l ${f(len*0.12)} 0 q ${f(len*0.1)} ${f(-len*0.5)} ${f(len*0.22)} ${f(-len*0.98)} Z' fill='${rock}' opacity='${R(0.12,0.26).toFixed(2)}'/>`; } }
+                o+=`</g></g>`; o=`<clipPath id='vbk${seed2}'><path d='M-80 ${y0+60} ${L(p)} L1680 ${y0+60} Z'/></clipPath>`+o; return {svg:o, pts:p}; };
+            const skogsband=(y,n,hmin,hmax,col)=>{ let o=''; for(let i=0;i<n;i++){ const x=(1600/n)*i+R(-8,8), h=R(hmin,hmax); o+=`<path d='M${f(x)} ${f(y-h)} L${f(x-h*0.22)} ${f(y)} L${f(x+h*0.22)} ${f(y)} Z' fill='${col}'/>`; } return o; };
+            const snoFall=(n,rmin,rmax,op,blur)=>{ let o=`<g fill='#ffffff'${blur?` filter='url(#vbl)'`:''}>`; for(let i=0;i<n;i++){ o+=`<circle cx='${(r()*1600)|0}' cy='${(r()*900)|0}' r='${f(R(rmin,rmax))}' opacity='${R(op*0.5,op).toFixed(2)}'/>`; } return o+'</g>'; };
+            const glitter=(n)=>{ let o=''; for(let i=0;i<n;i++){ o+=`<circle cx='${(r()*1600)|0}' cy='${(R(720,895))|0}' r='${f(R(0.6,1.4))}' fill='#ffffff' opacity='${R(0.5,1).toFixed(2)}'/>`; } return o; };
+            let s=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'><defs>`
+              +`<linearGradient id='vh' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#7f9fc4'/><stop offset='35%' stop-color='#b4c8de'/><stop offset='58%' stop-color='#e9dcd2'/><stop offset='68%' stop-color='#f6d9bd'/><stop offset='100%' stop-color='#f6d9bd'/></linearGradient>`
+              +`<radialGradient id='vsol' cx='0.74' cy='0.6' r='0.45'><stop offset='0%' stop-color='#fff4dc' stop-opacity='1'/><stop offset='12%' stop-color='#ffe2b8' stop-opacity='0.75'/><stop offset='45%' stop-color='#ffd6ae' stop-opacity='0.18'/><stop offset='100%' stop-color='#ffd6ae' stop-opacity='0'/></radialGradient>`
+              +`<linearGradient id='vdis' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#ffffff' stop-opacity='0'/><stop offset='100%' stop-color='#f3e6dc' stop-opacity='0.75'/></linearGradient>`
+              +`<linearGradient id='vis' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#cddbe9'/><stop offset='55%' stop-color='#e6e3e4'/><stop offset='100%' stop-color='#b9cde2'/></linearGradient>`
+              +`<linearGradient id='vsn1' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fbf6f2'/><stop offset='100%' stop-color='#d3e0ee'/></linearGradient>`
+              +`<linearGradient id='vsn2' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#ffffff'/><stop offset='60%' stop-color='#e8eff7'/><stop offset='100%' stop-color='#c4d5e8'/></linearGradient>`
+              +`<linearGradient id='vsn3' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='#b9cce3'/><stop offset='100%' stop-color='#e9f0f8'/></linearGradient>`
+              +`<radialGradient id='vvig' cx='0.5' cy='0.5' r='0.75'><stop offset='65%' stop-color='#1d2f4a' stop-opacity='0'/><stop offset='100%' stop-color='#1d2f4a' stop-opacity='0.28'/></radialGradient>`
+              +`<radialGradient id='vfon' cx='0.5' cy='0.5' r='0.5'><stop offset='0%' stop-color='#ffd27a' stop-opacity='0.9'/><stop offset='100%' stop-color='#ffb347' stop-opacity='0'/></radialGradient>`
+              +`<linearGradient id='vlit' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fffaf4'/><stop offset='45%' stop-color='#f7ece6' stop-opacity='0.9'/><stop offset='100%' stop-color='#efe2dc' stop-opacity='0'/></linearGradient>`
+              +`<linearGradient id='vskug' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#8ea3c2' stop-opacity='0.85'/><stop offset='100%' stop-color='#a9b9d1' stop-opacity='0.1'/></linearGradient>`
+              +`<filter id='vbl4' x='-5%' y='-5%' width='110%' height='110%'><feGaussianBlur stdDeviation='4'/></filter>`
+              +`<filter id='vbl' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='1.6'/></filter>`
+              +`<filter id='vbl2' x='-20%' y='-50%' width='140%' height='200%'><feGaussianBlur stdDeviation='14'/></filter>`
+              +`<filter id='vbl3' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='2.2'/></filter>`
+              +`</defs>`;
+            s+=`<rect width='1600' height='900' fill='url(#vh)'/><rect width='1600' height='900' fill='url(#vsol)'/>`;
+            // tunna slöjmoln
+            s+=`<g filter='url(#vbl2)' fill='#ffffff' opacity='0.55'><ellipse cx='260' cy='150' rx='260' ry='26'/><ellipse cx='700' cy='95' rx='320' ry='20'/><ellipse cx='1250' cy='190' rx='300' ry='24'/><ellipse cx='1480' cy='300' rx='200' ry='16' fill='#ffe6cc'/><ellipse cx='420' cy='330' rx='240' ry='14' fill='#fde8d8'/></g>`;
+            // sol
+            s+=`<circle cx='1184' cy='528' r='26' fill='#fff8e8' filter='url(#vbl3)'/>`;
+            // fjärran fjäll
+            const B1=berg(560,[[180,330],[420,395],[640,300],[900,380],[1080,320],[1330,400],[1520,350]],0.32,77,'#c9d4e4','#5e6f8c');
+            s+=B1.svg;
+            s+=`<rect y='300' width='1600' height='290' fill='url(#vdis)'/>`;
+            // närmare åsar med skog
+            s+=`<path d='M-20 600 C 180 560 360 548 560 575 C 760 600 900 556 1100 560 C 1300 565 1450 590 1620 570 L1620 640 L-20 640 Z' fill='#97abc4'/>`;
+            s+=skogsband(600,170,10,26,'#7d93ae'); s+=skogsband(606,220,12,38,'#5f7792');
+            s+=`<rect y='540' width='1600' height='80' fill='#f1e2d8' opacity='0.25'/>`;
+            // frusen sjö
+            s+=`<rect y='605' width='1600' height='70' fill='url(#vis)'/>`;
+            s+=`<g opacity='0.22' filter='url(#vbl3)'><path transform='translate(0,1210) scale(1,-1)' d='M-80 ${560+60} `+B1.pts.map(q=>`L${f(q[0])} ${f(q[1])}`).join(' ')+` L1680 ${560+60} Z' fill='#e9eef5'/></g>`;
+            s+=`<g stroke='#ffffff' stroke-width='1.2' opacity='0.55'><path d='M120 625 L520 622'/><path d='M680 640 L1180 636'/><path d='M260 655 L640 652'/><path d='M1240 630 L1520 628'/><path d='M900 662 L1400 659'/></g>`;
+            s+=`<ellipse cx='1184' cy='640' rx='120' ry='6' fill='#fff1dc' opacity='0.6' filter='url(#vbl3)'/>`;
+            // strandbank
+            s+=`<path d='M-20 668 C 200 650 380 676 600 664 C 820 652 980 676 1200 662 C 1380 652 1500 664 1620 656 L1620 840 L-20 840 Z' fill='url(#vsn1)'/>`;
+            // röd stuga
+            const hx=1320, hy=668;
+            s+=`<g><rect x='${hx-34}' y='${hy-36}' width='68' height='36' fill='#8e2a22'/><rect x='${hx-34}' y='${hy-36}' width='22' height='36' fill='#6e1f19'/><path d='M${hx-42} ${hy-34} L${hx} ${hy-64} L${hx+42} ${hy-34} Z' fill='#3a2a26'/><path d='M${hx-44} ${hy-33} Q ${hx-20} ${hy-56} ${hx} ${hy-67} Q ${hx+22} ${hy-56} ${hx+44} ${hy-33} Q ${hx} ${hy-40} ${hx-44} ${hy-33} Z' fill='#fbf7f4'/><rect x='${hx+14}' y='${hy-72}' width='8' height='16' fill='#5b3b33'/><rect x='${hx+13}' y='${hy-75}' width='10' height='4' fill='#ffffff'/><rect x='${hx+4}' y='${hy-26}' width='12' height='11' fill='#ffcf6b'/><rect x='${hx-26}' y='${hy-26}' width='10' height='11' fill='#ffc04d' opacity='0.85'/><circle cx='${hx+10}' cy='${hy-20}' r='22' fill='url(#vfon)'/><rect x='${hx-6}' y='${hy-22}' width='8' height='22' fill='#f4ece4'/><path d='M${hx-40} ${hy} Q ${hx} ${hy-8} ${hx+40} ${hy} Z' fill='#f3eee9'/></g>`;
+            s+=`<g fill='#e9eef5' opacity='0.5' filter='url(#vbl3)'><circle cx='${hx+19}' cy='${hy-86}' r='6'/><circle cx='${hx+24}' cy='${hy-102}' r='8'/><circle cx='${hx+33}' cy='${hy-122}' r='10'/><circle cx='${hx+46}' cy='${hy-146}' r='12'/></g>`;
+            // granar vid stranden (mellanplan)
+            [[60,686,110],[110,690,150],[170,684,95],[930,676,80],[975,680,115],[1020,677,90],[1400,672,105],[1450,676,140],[1500,672,90],[1560,680,120]].forEach(([x,y,h])=>{ s+=gran(x,y,h,'#2f4a4a','#f2f1f2','#9fb4cc'); });
+            // förgrundsdrivor med blå skuggor
+            s+=`<path d='M-20 760 C 160 720 360 735 520 760 C 700 790 860 742 1040 740 C 1240 738 1400 770 1620 735 L1620 900 L-20 900 Z' fill='url(#vsn2)'/>`;
+            s+=`<path d='M-20 770 C 160 732 360 747 520 772 C 700 802 860 754 1040 752 C 1240 750 1400 782 1620 747 L1620 790 C 1400 820 1240 790 1040 795 C 860 800 700 840 520 815 C 360 790 160 780 -20 815 Z' fill='#b9cce4' opacity='0.35'/>`;
+            s+=`<path d='M-20 840 C 300 815 560 850 820 838 C 1100 825 1350 860 1620 830 L1620 900 L-20 900 Z' fill='#ffffff' opacity='0.85'/>`;
+            // spår i snön
+            s+=`<g fill='#a9bfdb' opacity='0.55'>`; for(let i=0;i<14;i++){ const t=i/13, x=560+t*360+Math.sin(t*5)*20, y=900-t*125; s+=`<ellipse cx='${f(x+(i%2?9:-9))}' cy='${f(y)}' rx='${f(7-t*4)}' ry='${f(3.5-t*2)}'/>`; } s+=`</g>`;
+            s+=glitter(160);
+            // stora granar i förgrunden, vid kanterna
+            s+=`<ellipse cx='110' cy='880' rx='190' ry='18' fill='#9bb2cf' opacity='0.45'/><ellipse cx='1500' cy='875' rx='180' ry='16' fill='#9bb2cf' opacity='0.45'/>`;
+            [[-10,900,600],[150,905,430],[250,900,250],[1380,900,330],[1530,905,560],[1640,900,420]].forEach(([x,y,h])=>{ s+=gran(x,y,h,'#1b3330','#ffffff','#a9bfdb'); });
+            // fallande snö: liten, mellan, stor (oskarp)
+            s+=snoFall(260,0.8,1.8,0.85,false);
+            s+=snoFall(70,2,3.2,0.8,true);
+            s+=snoFall(18,4.5,7,0.55,true);
+            s+=`<rect width='1600' height='900' fill='url(#vvig)'/>`;
+            return s+`</svg>`;
+        };
         return [
             { cl:'theme-img-space', name:'🚀 Rymden',
               svg:`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'><defs><radialGradient id='s' cx='28%' cy='24%' r='100%'><stop offset='0%' stop-color='#22335c'/><stop offset='60%' stop-color='#101a33'/><stop offset='100%' stop-color='#070b16'/></radialGradient></defs><rect width='1600' height='900' fill='url(#s)'/>${stars(150,1600,900,7,'#ffffff')}<circle cx='1285' cy='205' r='95' fill='#cdd6f4'/><circle cx='1258' cy='185' r='95' fill='#101a33' opacity='0.16'/><circle cx='1305' cy='235' r='13' fill='#9aa6d6' opacity='0.5'/><circle cx='1252' cy='232' r='8' fill='#9aa6d6' opacity='0.5'/></svg>` },
@@ -34796,6 +34883,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
               svg:`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'><defs><linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#cdeffd'/><stop offset='55%' stop-color='#eaf7e6'/><stop offset='100%' stop-color='#d4eccf'/></linearGradient></defs><rect width='1600' height='900' fill='url(#f)'/><circle cx='1330' cy='170' r='64' fill='#ffe9a8' opacity='0.9'/><path d='M0 760 Q 300 690 640 760 T 1600 740 V900 H0 Z' fill='#a9d9a0' opacity='0.65'/><g opacity='0.9'>${trees()}</g></svg>` },
             { cl:'theme-img-winter', name:'❄️ Vinter',
               svg:`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'><defs><linearGradient id='w' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#dff1ff'/><stop offset='100%' stop-color='#f4fbff'/></linearGradient></defs><rect width='1600' height='900' fill='url(#w)'/>${flakes()}<path d='M0 710 Q 380 645 760 705 T 1600 695 V900 H0 Z' fill='#ffffff' opacity='0.9'/><path d='M0 805 Q 420 755 820 805 T 1600 795 V900 H0 Z' fill='#eaf6ff'/></svg>` },
+            { cl:'theme-img-winterreal', name:'🏔️ Vinterlandskap', svg:vinterSvg() },
             { cl:'theme-img-sunset', name:'🌅 Solnedgång',
               svg:`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'><defs><linearGradient id='su' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#ffd9a0'/><stop offset='45%' stop-color='#ff9e6d'/><stop offset='100%' stop-color='#e96a8b'/></linearGradient></defs><rect width='1600' height='900' fill='url(#su)'/><circle cx='800' cy='430' r='150' fill='#fff2c2' opacity='0.9'/><path d='M0 770 Q 400 720 800 760 T 1600 760 V900 H0 Z' fill='#7a3b5a' opacity='0.5'/><path d='M0 820 Q 400 790 800 815 T 1600 815 V900 H0 Z' fill='#54293f' opacity='0.55'/></svg>` },
             { cl:'theme-img-spring', name:'\U0001F338 Vår',
