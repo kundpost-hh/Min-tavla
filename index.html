@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-18-helskarm1';</script>
+    <script>window.BUILD_VERSION = '2026-12-18-helskarm2';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -37818,16 +37818,16 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     #cb-app-wrapper.viewer-mode.is-touch .widget .wfs-float { opacity: 0.85; }
 
     /* Själva helskärmsläget */
-    #cb-app-wrapper .widget.widget-fs { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: none !important; min-width: 0 !important; z-index: 10900 !important; transition: none !important; margin: 0 !important; }
+    #cb-app-wrapper .widget.widget-fs { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: none !important; min-width: 0 !important; z-index: 10900 !important; transition: none !important; margin: 0 !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; padding: var(--wfs-top, 0px) 0 0 0 !important; background: var(--wfs-bg, transparent); }
     #cb-app-wrapper .widget.widget-fs > .widget-header, #cb-app-wrapper .widget.widget-fs > .widget-resizer, #cb-app-wrapper .widget.widget-fs > .wfs-float { display: none !important; }
-    #cb-app-wrapper .widget.widget-fs > .widget-inner { width: 100% !important; height: 100% !important; max-height: none !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: auto !important; cursor: default !important; }
+    #cb-app-wrapper .widget.widget-fs > .widget-inner { width: 100% !important; height: auto !important; flex: 1 1 auto !important; min-height: 0 !important; margin: 0 !important; max-height: none !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: auto !important; cursor: default !important; }
     #cb-app-wrapper .widget.widget-fs .widget-body { display: flex !important; flex: 1 1 auto; min-height: 0; }
     #cb-app-wrapper.widget-fs-active #toolbar-container, #cb-app-wrapper.widget-fs-active #menu-hover-zone, #cb-app-wrapper.widget-fs-active #pages-nav-v6, #cb-app-wrapper.widget-fs-active #fullscreen-btn, #cb-app-wrapper.widget-fs-active #pwa-install-btn, #cb-app-wrapper.widget-fs-active #side-pocket-zone, #cb-app-wrapper.widget-fs-active #tool-pocket-zone, #cb-app-wrapper.widget-fs-active #settings-pocket-zone, #cb-app-wrapper.widget-fs-active #touch-widget-switch, #cb-app-wrapper.widget-fs-active #mobile-tool-toggle { visibility: hidden !important; }
 
     #cb-app-wrapper.widget-fs-active .widget:not(.widget-fs) { visibility: hidden !important; }
-    .wfs-bar { position: fixed; top: 12px; right: 12px; z-index: 10950; display: flex; align-items: center; gap: 4px; background: rgba(29,29,31,0.85); color: #fff; border-radius: 14px; padding: 5px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; opacity: 0.35; transition: opacity .25s; user-select: none; }
+    .wfs-bar { position: fixed; top: 12px; right: 12px; z-index: 10950; display: flex; align-items: center; gap: 4px; background: rgba(29,29,31,0.85); color: #fff; border-radius: 14px; padding: 5px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; opacity: 0; transition: opacity .25s; user-select: none; }
     .wfs-bar:hover, .wfs-bar:focus-within, .wfs-bar.wfs-show { opacity: 1; }
-    #cb-app-wrapper.is-touch .wfs-bar { opacity: 0.9; }
+    #cb-app-wrapper.is-touch .wfs-bar { opacity: 0.6; }
     .wfs-bar button { border: none; background: transparent; color: #fff; font-size: 14px; font-weight: 700; padding: 7px 10px; border-radius: 10px; cursor: pointer; line-height: 1; }
     .wfs-bar button:hover { background: rgba(255,255,255,0.16); }
     .wfs-bar .wfs-zoom-val { min-width: 52px; font-size: 13px; font-weight: 600; text-align: center; }
@@ -37880,9 +37880,58 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         var z = Math.min(vw / cw, vh / ch);
         return Math.max(1, Math.min(3, Math.floor(z * 10) / 10));
     }
+    // Delar som sticker ut ovanför widgeten (t.ex. Lektionsschemats klockor, som ligger direkt
+    // på widgeten ovanför rutan) skulle annars hamna utanför skärmens överkant. De förstoras
+    // lika mycket som innehållet, och hela widgeten flyttas ner så mycket som behövs.
+    function extrasOf(w){
+        var out = [];
+        for(var i = 0; i < w.children.length; i++){
+            var c = w.children[i], cl = c.classList;
+            if(cl.contains('widget-header') || cl.contains('widget-inner') || cl.contains('widget-resizer') || cl.contains('wfs-float') || cl.contains('wfs-bar')) continue;
+            out.push(c);
+        }
+        return out;
+    }
+    function fixTopOverflow(){
+        if(!fs) return;
+        var w = fs.widget, z = fs.zoom || 1;
+        if(!fs.extras){ fs.extras = extrasOf(w).map(function(el){ return { el: el, zoom: el.style.zoom || '', transform: el.style.transform || '' }; }); }
+        w.style.setProperty('--wfs-top', '0px');
+        fs.extras.forEach(function(x){ x.el.style.zoom = (z === 1) ? x.zoom : String(z); x.el.style.transform = x.transform; });
+        if(fs.body) fs.body.style.paddingTop = fs.bodyPadTop;
+        var wTop = w.getBoundingClientRect().top, minTop = wTop;
+        fs.extras.forEach(function(x){ var r = x.el.getBoundingClientRect(); if(r.width > 0 && r.height > 0 && r.top < minTop) minTop = r.top; });
+        var shift = wTop - minTop;
+        if(shift > 1){
+            shift = Math.ceil(shift + 6);
+            w.style.setProperty('--wfs-top', shift + 'px');
+            fs.extras.forEach(function(x){ x.el.style.transform = (x.transform ? x.transform + ' ' : '') + 'translateY(' + (shift / z) + 'px)'; });
+        }
+        // Absolut placerade delar inuti innehållet som sticker ut upptill
+        if(fs.body){
+            var innerTop = fs.inner.getBoundingClientRect().top, mt = innerTop;
+            var els = fs.body.querySelectorAll('*'), n = Math.min(els.length, 4000);
+            for(var i = 0; i < n; i++){
+                var el = els[i], pos = getComputedStyle(el).position;
+                if(pos !== 'absolute' && pos !== 'fixed') continue;
+                var r = el.getBoundingClientRect();
+                if(r.width > 0 && r.height > 0 && r.top < mt) mt = r.top;
+            }
+            var over = innerTop - mt;
+            if(over > 1){
+                var base = parseFloat(getComputedStyle(fs.body).paddingTop) || 0;
+                fs.body.style.paddingTop = (base + over / z + 6) + 'px';
+            }
+        }
+    }
+    function restoreExtras(s){
+        s.widget.style.removeProperty('--wfs-top');
+        (s.extras || []).forEach(function(x){ x.el.style.zoom = x.zoom; x.el.style.transform = x.transform; });
+    }
     function applyZoom(){
         if(!fs) return;
         fs.inner.style.zoom = (fs.zoom === 1) ? '' : String(fs.zoom);
+        fixTopOverflow();
         var v = fs.bar && fs.bar.querySelector('.wfs-zoom-val');
         if(v) v.textContent = Math.round(fs.zoom * 100) + '%';
         var fitB = fs.bar && fs.bar.querySelector('.wfs-fit');
@@ -37923,12 +37972,13 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         if(body && body.style.display === 'none'){ body.style.display = 'flex'; baseH = w.offsetHeight; body.style.display = 'none'; }
         var fitZ = fitZoom(w);
         var sz = savedZoom(w);
-        fs = { widget: w, inner: inner, body: body, bodyDisplay: body ? body.style.display : '', zoom: 1, fit: sz == null,
+        fs = { widget: w, inner: inner, body: body, bodyDisplay: body ? body.style.display : '', bodyPadTop: body ? body.style.paddingTop : '', zoom: 1, fit: sz == null,
                wasLocked: w.classList.contains('locked'), prevInnerZoom: inner.style.zoom || '', docFsByUs: false, bar: null, baseW: baseW, baseH: baseH };
         if(body && body.style.display === 'none') body.style.display = 'flex';
         // Lås tillfälligt så att man inte råkar dra widgeten (påverkar inte det sparade låsläget)
         w.dataset.fsWasLocked = fs.wasLocked ? '1' : '0';
         w.classList.add('locked');
+        try { var bgc = getComputedStyle(inner).backgroundColor; if(bgc && bgc !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bgc)) w.style.setProperty('--wfs-bg', bgc); } catch(e){}
         w.classList.add('widget-fs');
         try { w.style.zIndex = ++topZ; } catch(e){}
         var wr = wrapper(); if(wr) wr.classList.add('widget-fs-active');
@@ -37955,6 +38005,9 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         // Rätta låsikonen om den finns
         var li = w.querySelector('.btn-lck, .sch-lock-icon'); if(li) li.innerHTML = w.classList.contains('locked') ? '🔒' : '🔓';
         s.inner.style.zoom = s.prevInnerZoom;
+        if(s.body) s.body.style.paddingTop = s.bodyPadTop;
+        restoreExtras(s);
+        w.style.removeProperty('--wfs-bg');
         if(s.body && w.dataset.minimized === 'true' && !w.classList.contains('schedule-widget')) s.body.style.display = 'none';
         if(s.bar && s.bar.parentNode) s.bar.parentNode.removeChild(s.bar);
         var wr = wrapper(); if(wr) wr.classList.remove('widget-fs-active');
@@ -37991,7 +38044,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         if(fs && !document.fullscreenElement && fs.docFsByUs) exitWidgetFullscreen(true);
     });
     window.addEventListener('resize', function(){
-        if(fs && fs.fit){ var z = clamp(fitZoom(fs.widget)); if(z !== fs.zoom){ fs.zoom = z; fs.inner.style.zoom = z === 1 ? '' : String(z); var v = fs.bar && fs.bar.querySelector('.wfs-zoom-val'); if(v) v.textContent = Math.round(z * 100) + '%'; } }
+        if(fs && fs.fit){ var z = clamp(fitZoom(fs.widget)); if(z !== fs.zoom){ fs.zoom = z; fs.inner.style.zoom = z === 1 ? '' : String(z); fixTopOverflow(); var v = fs.bar && fs.bar.querySelector('.wfs-zoom-val'); if(v) v.textContent = Math.round(z * 100) + '%'; } }
     });
 
     // Lägg till knappar på alla befintliga och nya widgetar
