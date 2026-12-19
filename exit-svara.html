@@ -18,6 +18,9 @@
   .head { background:#ff3b30; color:#fff; padding:14px 18px; font-weight:800; letter-spacing:.5px; font-size:15px; display:flex; justify-content:space-between; align-items:center; }
   .head small { font-weight:700; opacity:.9; letter-spacing:1px; }
   .body { padding:22px 18px 20px; }
+  .qnum { text-align:center; font-size:12px; font-weight:800; color:var(--blue); text-transform:uppercase; letter-spacing:.5px; margin:0 0 6px; }
+  .q.pop { animation:pop .35s ease; }
+  @keyframes pop { from { transform:scale(.96); opacity:.3; } }
   .q { font-size:21px; font-weight:800; line-height:1.35; margin:0 0 16px; text-align:center; white-space:pre-line; word-break:break-word; }
   label { display:block; font-size:13px; font-weight:700; color:var(--mute); margin:0 0 6px; }
   textarea, input[type=text] {
@@ -66,6 +69,7 @@
 
       <!-- Svara -->
       <div id="vAnswer" class="hidden">
+        <div class="qnum hidden" id="qNum"></div>
         <p class="q" id="qText"></p>
         <label for="ansInp">Ditt svar</label>
         <textarea id="ansInp" maxlength="500" placeholder="Skriv här…"></textarea>
@@ -78,7 +82,7 @@
       <div id="vThanks" class="hidden msg">
         <div class="big">🎉</div>
         <h2>Tack för ditt svar!</h2>
-        <p>Ditt svar syns nu på tavlan.</p>
+        <p>Ditt svar syns nu på tavlan. När läraren går vidare till nästa fråga dyker den upp här av sig själv.</p>
         <button id="againBtn" type="button" class="secondary">Skicka ett svar till</button>
       </div>
 
@@ -121,7 +125,8 @@
   function fail(title, text){ $('errTitle').textContent = title; $('errText').textContent = text; show('vError'); }
 
   const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;   // samma tecken som appen använder (inga I, O, 0, 1)
-  let db = null, unsub = null, code = '', isOpen = false, sentHere = false;
+  let db = null, unsub = null, code = '', isOpen = false, qi = 0, lastQi = -1;
+  const sentFor = new Set();   // vilka frågor (qi) den här eleven redan svarat på
 
   try {
     firebase.initializeApp(firebaseConfig);
@@ -147,9 +152,17 @@
       }
       const d = snap.data() || {};
       isOpen = d.open === true;
+      qi = (typeof d.qi === 'number') ? d.qi : 0;
+      const qn = (typeof d.qn === 'number') ? d.qn : 1;
       $('qText').textContent = d.question || 'Vad tar du med dig från lektionen?';
+      $('qNum').textContent = 'Fråga ' + (qi + 1) + ' av ' + qn;
+      $('qNum').classList.toggle('hidden', qn <= 1);
+      if (qi !== lastQi) {             // läraren har bytt fråga
+        if (lastQi !== -1) { $('ansInp').value = ''; $('sendErr').textContent = ''; const q = $('qText'); q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop'); }
+        lastQi = qi;
+      }
       if (!isOpen) { show('vClosed'); return; }
-      if (sentHere) { show('vThanks'); return; }
+      if (sentFor.has(qi)) { show('vThanks'); return; }
       show('vAnswer'); updateCount();
     }, err => {
       console.warn(err);
@@ -170,8 +183,8 @@
     if (!text || !isOpen) return;
     $('sendBtn').disabled = true; $('sendBtn').textContent = 'Skickar…'; $('sendErr').textContent = '';
     try {
-      await db.collection('exitTickets').doc(code).collection('answers').add({ text: text, ts: Date.now() });
-      $('ansInp').value = ''; sentHere = true; show('vThanks');
+      await db.collection('exitTickets').doc(code).collection('answers').add({ text: text, ts: Date.now(), qi: qi });
+      $('ansInp').value = ''; sentFor.add(qi); show('vThanks');
     } catch(e) {
       console.warn(e);
       $('sendErr').textContent = (e && e.code === 'permission-denied')
@@ -181,7 +194,7 @@
     $('sendBtn').textContent = 'Skicka svar'; updateCount();
   };
 
-  $('againBtn').onclick = () => { sentHere = false; if (isOpen) { show('vAnswer'); updateCount(); $('ansInp').focus(); } else show('vClosed'); };
+  $('againBtn').onclick = () => { sentFor.delete(qi); if (isOpen) { show('vAnswer'); updateCount(); $('ansInp').focus(); } else show('vClosed'); };
 
   $('codeBtn').onclick = () => {
     const c = normalize($('codeInp').value);

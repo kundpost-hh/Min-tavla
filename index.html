@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-19-livesvar2';</script>
+    <script>window.BUILD_VERSION = '2026-12-19-flerafragor';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2430,6 +2430,31 @@
     .exit-panel-live { display:flex; flex-direction:column; width:100%; gap:10px; }
     .exit-live-question { width:100%; box-sizing:border-box; border:1.5px solid #d1d1d6; border-radius:10px; padding:9px 12px; font-size:14px; font-family:inherit; }
     .exit-live-question:focus { border-color:#007aff; outline:none; }
+    .exit-live-setup { display:flex; flex-direction:column; gap:8px; }
+    .exit-live-setup-lbl { font-size:13px; font-weight:800; color:#3a3a3c; }
+    .exit-live-setup-lbl span { font-weight:600; color:#8e8e93; }
+    .exit-live-qlist { display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto; }
+    .exit-live-qrow { display:flex; align-items:center; gap:6px; }
+    .exit-live-qn { flex:0 0 auto; width:20px; font-weight:800; color:#8e8e93; font-size:13px; text-align:right; }
+    .exit-live-qrow .exit-live-question { flex:1; }
+    .exit-live-qdel { flex:0 0 auto; border:none; background:#f2f2f7; color:#8e8e93; border-radius:8px; width:30px; height:30px; cursor:pointer; font-weight:800; }
+    .exit-live-qdel:hover { background:#ffe3e3; color:#c0392b; }
+    .exit-live-qbar { display:flex; align-items:stretch; gap:8px; background:#f2f7ff; border:1.5px solid #cfe3ff; border-radius:12px; padding:8px; }
+    .exit-live-qnav { flex:0 0 auto; width:44px; border:none; border-radius:10px; background:#007aff; color:#fff; font-size:18px; font-weight:900; cursor:pointer; }
+    .exit-live-qnav:disabled { background:#d1d1d6; cursor:default; }
+    .exit-live-qcur { flex:1; min-width:0; text-align:center; }
+    .exit-live-qnum { font-size:11px; font-weight:800; color:#007aff; text-transform:uppercase; letter-spacing:.4px; }
+    .exit-live-qtext { font-size:16px; font-weight:800; color:#1d1d1f; line-height:1.3; word-break:break-word; }
+    .exit-live-viewrow { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+    .exit-live-viewrow:empty { display:none; }
+    .exit-live-viewlbl { font-size:12px; font-weight:800; color:#8e8e93; margin-right:2px; }
+    .exit-live-chip { border:1.5px solid #d1d1d6; background:#fff; color:#3a3a3c; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; cursor:pointer; }
+    .exit-live-chip.live { border-color:#34c759; }
+    .exit-live-chip.on { background:#007aff; border-color:#007aff; color:#fff; }
+    .exit-live-peek { font-size:12px; font-weight:700; color:#8a5a00; background:#fff6dc; border-radius:8px; padding:6px 8px; }
+    .exit-live-addrow { display:flex; gap:6px; }
+    .exit-live-addrow .exit-live-addinp { flex:1; border:1.5px solid #d1d1d6; border-radius:10px; padding:7px 10px; font-size:13px; font-family:inherit; }
+    .exit-live-addrow .btn { flex:0 0 auto; padding:6px 12px; }
     .exit-live-need-cloud { display:none; text-align:center; font-size:12px; color:#8e8e93; background:#f7f7f9; border-radius:10px; padding:10px; }
     .exit-live-session { display:none; flex-direction:column; gap:10px; }
     .exit-live-code-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -34288,13 +34313,18 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         const atkListSel = elevBlock.querySelector('.exit-atk-listval');
         const elevBox = elevBlock.querySelector('.exit-atk-elev-box');
 
-        // ---- LIVE-SVAR: eleverna skannar en QR-kod (eller går in med kod) på SIN EGEN enhet,
-        // utan inloggning, och skriver ett fritextsvar som strömmar in här i realtid via Firestore.
-        // Kräver molnanslutning (samma projekt som resten av appen) OCH att den separata elevsidan
-        // "exit-svara.html" ligger hostad på samma domän (t.ex. Firebase Hosting) som appen själv.
+        // ---- LIVE-SVAR (flera frågor i rad) ----
+        // Läraren lägger in en eller flera frågor och öppnar EN gång (en kod, en QR-kod för hela
+        // lektionen). Med Förra/Nästa byts frågan som eleverna ser direkt på deras mobiler, utan att
+        // något stängs. Svaren sparas per fråga och läraren kan bläddra mellan svaren på alla frågor
+        // (siffrorna under frågan) utan att det påverkar vad eleverna ser.
+        // Firestore: exitTickets/{kod} = { question, qi, qn, questions[], open, createdAt, teacher }
+        //            exitTickets/{kod}/answers/{id} = { text, ts, qi }
         panelLive.innerHTML =
             "<div class='exit-live-setup'>"+
-            "<input type='text' class='exit-live-question' placeholder='Skriv din fråga...' />"+
+            "<div class='exit-live-setup-lbl'>Frågor till eleverna <span>(de visas en i taget)</span></div>"+
+            "<div class='exit-live-qlist'></div>"+
+            "<button type='button' class='btn btn-secondary exit-live-addq' style='width:100%;'>➕ Lägg till fråga</button>"+
             "<button type='button' class='btn btn-primary exit-live-open-btn' style='width:100%;'>📡 Öppna för elever</button>"+
             "<div class='exit-live-need-cloud'>📡 Live-svar kräver att du är inloggad på webben (molnanslutning) - fungerar inte i offline-läget.</div>"+
             "</div>"+
@@ -34304,42 +34334,94 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
             "<div class='exit-live-status'></div>"+
             "<div class='exit-live-count'></div>"+
             "</div>"+
+            "<div class='exit-live-qbar'>"+
+            "<button type='button' class='exit-live-qnav exit-live-prev' title='Föregående fråga' aria-label='Föregående fråga'>◀</button>"+
+            "<div class='exit-live-qcur'><div class='exit-live-qnum'></div><div class='exit-live-qtext'></div></div>"+
+            "<button type='button' class='exit-live-qnav exit-live-next' title='Nästa fråga' aria-label='Nästa fråga'>▶</button>"+
+            "</div>"+
+            "<div class='exit-live-viewrow'></div>"+
             "<div class='exit-live-body'>"+
             "<div class='exit-live-qr-wrap'><img class='exit-live-qr' alt='QR-kod'><div class='exit-live-qr-hint'>Skanna för att svara</div></div>"+
             "<div class='exit-live-answers'></div>"+
             "</div>"+
+            "<div class='exit-live-addrow hover-menu'>"+
+            "<input type='text' class='exit-live-addinp' placeholder='Lägg till en fråga till...' maxlength='300'>"+
+            "<button type='button' class='btn btn-secondary exit-live-addbtn'>➕</button>"+
+            "</div>"+
             "<div class='exit-live-controls hover-menu'>"+
             "<button type='button' class='btn exit-live-toggle-btn'></button>"+
-            "<button type='button' class='btn kw-btn-warn exit-live-new-btn'>🔁 Ny fråga</button>"+
+            "<button type='button' class='btn kw-btn-warn exit-live-new-btn'>🔁 Ny omgång</button>"+
             "</div>"+
             "</div>";
-        const liveQInput=panelLive.querySelector('.exit-live-question'), liveOpenBtn=panelLive.querySelector('.exit-live-open-btn'),
-              liveSetupEl=panelLive.querySelector('.exit-live-setup'), liveSessionEl=panelLive.querySelector('.exit-live-session'),
-              liveCodeEl=panelLive.querySelector('.exit-live-code'), liveStatusEl=panelLive.querySelector('.exit-live-status'),
-              liveCountEl=panelLive.querySelector('.exit-live-count'), liveQrImg=panelLive.querySelector('.exit-live-qr'),
-              liveAnswersEl=panelLive.querySelector('.exit-live-answers'), liveToggleBtn=panelLive.querySelector('.exit-live-toggle-btn'),
-              liveNewBtn=panelLive.querySelector('.exit-live-new-btn'), liveNeedCloudEl=panelLive.querySelector('.exit-live-need-cloud');
+        const LQ = s => panelLive.querySelector(s);
+        const liveOpenBtn=LQ('.exit-live-open-btn'), liveSetupEl=LQ('.exit-live-setup'), liveSessionEl=LQ('.exit-live-session'),
+              liveQList=LQ('.exit-live-qlist'), liveAddQBtn=LQ('.exit-live-addq'),
+              liveCodeEl=LQ('.exit-live-code'), liveStatusEl=LQ('.exit-live-status'), liveCountEl=LQ('.exit-live-count'),
+              liveQNum=LQ('.exit-live-qnum'), liveQText=LQ('.exit-live-qtext'), livePrev=LQ('.exit-live-prev'), liveNext=LQ('.exit-live-next'),
+              liveViewRow=LQ('.exit-live-viewrow'), liveQrImg=LQ('.exit-live-qr'), liveAnswersEl=LQ('.exit-live-answers'),
+              liveAddInp=LQ('.exit-live-addinp'), liveAddBtn=LQ('.exit-live-addbtn'),
+              liveToggleBtn=LQ('.exit-live-toggle-btn'), liveNewBtn=LQ('.exit-live-new-btn'), liveNeedCloudEl=LQ('.exit-live-need-cloud');
 
-        let liveCode='', liveOpen=false, liveQuestion='Vad tar du med dig från lektionen?', liveAnswers=[], liveUnsub=null;
+        const LIVE_DEFAULT_Q = 'Vad tar du med dig från lektionen?';
+        let liveCode='', liveOpen=false, liveQuestions=[LIVE_DEFAULT_Q], liveQi=0, liveView=0, liveAnswers=[], liveUnsub=null;
         if(config && config.data && config.data.live){
             const d=config.data.live;
             if(typeof d.code==='string') liveCode=d.code;
             if(typeof d.open==='boolean') liveOpen=d.open;
-            if(typeof d.question==='string') liveQuestion=d.question;
+            if(Array.isArray(d.questions) && d.questions.length) liveQuestions=d.questions.map(String);
+            else if(typeof d.question==='string' && d.question) liveQuestions=[d.question];   // gamla sparade widgetar
+            if(typeof d.qi==='number') liveQi=d.qi;
+            liveView = (typeof d.view==='number') ? d.view : liveQi;
         }
-        liveQInput.value = liveQuestion;
+        const liveClamp = i => Math.max(0, Math.min(liveQuestions.length-1, i|0));
+        liveQi = liveClamp(liveQi); liveView = liveClamp(liveView);
 
-        // FIX: QR-koden pekar på en SEPARAT, publikt hostad elevsida (exit-svara.html) som måste
-        // ligga i samma katalog/domän som denna app (t.ex. samma Firebase Hosting-projekt) - annars
-        // pekar QR-koden på ingenting. Se den medskickade filen och instruktionerna för hur den läggs upp.
         function exitLiveStudentUrl(code){ return location.origin + '/exit-svara.html?code=' + encodeURIComponent(code); }
         function exitLiveGenCode(){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=chars[Math.floor(Math.random()*chars.length)]; return s; }
+        const ansQi = a => (typeof a.qi==='number') ? a.qi : 0;
 
+        // --- Inställning: lista med frågor ---
+        function liveRenderQList(focusIdx){
+            liveQList.innerHTML='';
+            liveQuestions.forEach((q,i)=>{
+                const row=document.createElement('div'); row.className='exit-live-qrow';
+                const n=document.createElement('span'); n.className='exit-live-qn'; n.textContent=(i+1)+'.';
+                const inp=document.createElement('input'); inp.type='text'; inp.className='exit-live-question'; inp.maxLength=300; inp.value=q; inp.placeholder='Skriv fråga '+(i+1)+'...';
+                inp.oninput=()=>{ liveQuestions[i]=inp.value; persist(); };
+                inp.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); liveQuestions.splice(i+1,0,''); liveRenderQList(i+1); persist(); } };
+                const del=document.createElement('button'); del.type='button'; del.className='exit-live-qdel'; del.textContent='✕'; del.title='Ta bort frågan'; del.setAttribute('aria-label','Ta bort fråga '+(i+1));
+                del.onclick=()=>{ if(liveQuestions.length<=1){ liveQuestions[0]=''; } else liveQuestions.splice(i,1); liveRenderQList(); persist(); };
+                row.appendChild(n); row.appendChild(inp); row.appendChild(del); liveQList.appendChild(row);
+                if(focusIdx===i){ inp.focus(); }
+            });
+        }
+        liveAddQBtn.onclick=()=>{ liveQuestions.push(''); liveRenderQList(liveQuestions.length-1); persist(); };
+
+        // --- Svar ---
         function exitLiveRenderAnswers(){
+            const list = liveAnswers.filter(a=>ansQi(a)===liveView);
             liveAnswersEl.innerHTML='';
-            if(!liveAnswers.length){ liveAnswersEl.innerHTML='<div class="exit-live-empty">Inga svar än...</div>'; }
-            else { liveAnswers.forEach(a=>{ const card=document.createElement('div'); card.className='exit-live-answer-card'; card.textContent=a.text||''; liveAnswersEl.appendChild(card); }); }
-            liveCountEl.textContent = liveAnswers.length+' svar';
+            if(liveView!==liveQi){
+                const note=document.createElement('div'); note.className='exit-live-peek';
+                note.textContent='👀 Du tittar på svaren till fråga '+(liveView+1)+'. Eleverna ser fråga '+(liveQi+1)+'.';
+                liveAnswersEl.appendChild(note);
+            }
+            if(!list.length){ const e=document.createElement('div'); e.className='exit-live-empty'; e.textContent='Inga svar än...'; liveAnswersEl.appendChild(e); }
+            else list.forEach(a=>{ const card=document.createElement('div'); card.className='exit-live-answer-card'; card.textContent=a.text||''; liveAnswersEl.appendChild(card); });
+            liveCountEl.textContent = list.length+' svar' + (liveQuestions.length>1 ? ' · totalt '+liveAnswers.length : '');
+            // siffror: vilken frågas svar som visas
+            liveViewRow.innerHTML='';
+            if(liveQuestions.length>1){
+                const lbl=document.createElement('span'); lbl.className='exit-live-viewlbl'; lbl.textContent='Visa svar:'; liveViewRow.appendChild(lbl);
+                liveQuestions.forEach((q,i)=>{
+                    const n=liveAnswers.filter(a=>ansQi(a)===i).length;
+                    const b=document.createElement('button'); b.type='button';
+                    b.className='exit-live-chip'+(i===liveView?' on':'')+(i===liveQi?' live':'');
+                    b.textContent=(i+1)+(n?' ('+n+')':''); b.title=(i===liveQi?'Eleverna ser denna fråga: ':'')+q;
+                    b.onclick=(e)=>{ e.stopPropagation(); liveView=i; exitLiveRenderAnswers(); persist(); };
+                    liveViewRow.appendChild(b);
+                });
+            }
         }
         function exitLiveStartListening(){
             if(liveUnsub){ liveUnsub(); liveUnsub=null; }
@@ -34351,30 +34433,57 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         function exitLiveRenderSession(){
             const active = !!liveCode;
             liveSetupEl.style.display = active ? 'none' : '';
-            liveSessionEl.style.display = active ? 'flex' : 'none'; // FIX: '' föll tillbaka på CSS display:none, så rutan blev blank
-            if(!active) return;
+            liveSessionEl.style.display = active ? 'flex' : 'none';
+            if(!active){ liveRenderQList(); return; }
             liveCodeEl.textContent = liveCode;
             liveStatusEl.textContent = liveOpen ? '🟢 Öppen' : '🔴 Stängd';
             liveStatusEl.className = 'exit-live-status '+(liveOpen?'open':'closed');
             liveToggleBtn.textContent = liveOpen ? '⏸️ Stäng för fler svar' : '▶️ Öppna igen';
-            liveQrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(exitLiveStudentUrl(liveCode));
+            liveQNum.textContent = liveQuestions.length>1 ? ('Fråga '+(liveQi+1)+' av '+liveQuestions.length+' · eleverna ser nu') : 'Eleverna ser';
+            liveQText.textContent = liveQuestions[liveQi] || '';
+            livePrev.disabled = liveQi<=0; liveNext.disabled = liveQi>=liveQuestions.length-1;
+            livePrev.style.visibility = liveNext.style.visibility = liveQuestions.length>1 ? 'visible' : 'hidden';
+            const url = exitLiveStudentUrl(liveCode);
+            if(liveQrImg.dataset.url !== url){ liveQrImg.dataset.url = url; liveQrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(url); }
             exitLiveRenderAnswers();
         }
-        function stampLive(){ return { code:liveCode, open:liveOpen, question:liveQuestion }; }
+        function stampLive(){ return { code:liveCode, open:liveOpen, question:liveQuestions[liveQi]||'', questions:liveQuestions, qi:liveQi, view:liveView }; }
+        function liveCleanQuestions(){
+            const qs = liveQuestions.map(q=>String(q||'').trim()).filter(Boolean).map(q=>q.slice(0,300));
+            return qs.length ? qs : [LIVE_DEFAULT_Q];
+        }
+        function livePush(){   // skicka aktuell fråga till elevernas mobiler
+            if(!liveCode || !fbDB) return;
+            fbDB.collection('exitTickets').doc(liveCode).update({ question: liveQuestions[liveQi]||'', qi: liveQi, qn: liveQuestions.length, questions: liveQuestions })
+                .catch(e=>{ console.warn(e); customAlert('Kunde inte byta fråga just nu. Kontrollera internetanslutningen.', '⚠️'); });
+        }
+        function liveGo(d){
+            const n = liveClamp(liveQi + d); if(n===liveQi) return;
+            liveQi = n; liveView = n; livePush(); exitLiveRenderSession(); persist();
+        }
+        livePrev.onclick=(e)=>{ e.stopPropagation(); liveGo(-1); };
+        liveNext.onclick=(e)=>{ e.stopPropagation(); liveGo(1); };
 
         liveOpenBtn.onclick=async ()=>{
             if(!window.cloudReady || !fbDB){ customAlert('Live-svar kräver att du är inloggad på webben (molnanslutning).', '📡'); return; }
-            liveQuestion = liveQInput.value.trim() || 'Vad tar du med dig från lektionen?';
+            liveQuestions = liveCleanQuestions(); liveQi = 0; liveView = 0;
             liveOpenBtn.disabled=true; liveOpenBtn.textContent='Öppnar...';
             try{
                 let code = exitLiveGenCode(), tries=0;
                 while(tries<5){ const doc = await fbDB.collection('exitTickets').doc(code).get(); if(!doc.exists) break; code = exitLiveGenCode(); tries++; }
-                await fbDB.collection('exitTickets').doc(code).set({ question: liveQuestion, open: true, createdAt: Date.now(), teacher: (typeof currentUser!=='undefined'?currentUser:'') });
+                await fbDB.collection('exitTickets').doc(code).set({ question: liveQuestions[0], qi: 0, qn: liveQuestions.length, questions: liveQuestions, open: true, createdAt: Date.now(), teacher: (typeof currentUser!=='undefined'?currentUser:'') });
                 liveCode = code; liveOpen = true; liveAnswers = [];
                 exitLiveStartListening(); exitLiveRenderSession(); persist();
             } catch(e){ console.warn(e); customAlert('Kunde inte öppna för elever just nu. Försök igen.', '⚠️'); }
             liveOpenBtn.disabled=false; liveOpenBtn.textContent='📡 Öppna för elever';
         };
+        const liveAddDuring=()=>{
+            const v=liveAddInp.value.trim(); if(!v) return;
+            liveQuestions.push(v.slice(0,300)); liveAddInp.value='';
+            livePush(); exitLiveRenderSession(); persist();
+        };
+        liveAddBtn.onclick=(e)=>{ e.stopPropagation(); liveAddDuring(); };
+        liveAddInp.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); liveAddDuring(); } };
         liveToggleBtn.onclick=()=>{
             if(!liveCode || !fbDB) return;
             liveOpen = !liveOpen;
@@ -34382,14 +34491,13 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
             exitLiveRenderSession(); persist();
         };
         liveNewBtn.onclick=()=>{
-            customConfirm('Starta en ny fråga? Den gamla koden slutar fungera och elever som redan öppnat den gamla länken kan inte längre svara.', ()=>{
+            customConfirm('Starta en ny omgång? Du får en ny kod. Den gamla koden slutar fungera, och svaren från den här omgången visas inte längre här.', ()=>{
                 if(liveUnsub){ liveUnsub(); liveUnsub=null; }
-                liveCode=''; liveOpen=false; liveAnswers=[]; liveQInput.value=liveQuestion;
+                if(liveCode && fbDB){ fbDB.collection('exitTickets').doc(liveCode).update({ open:false }).catch(()=>{}); }
+                liveCode=''; liveOpen=false; liveAnswers=[]; liveQi=0; liveView=0;
                 exitLiveRenderSession(); persist();
             });
         };
-        // Om läraren inte är inloggad mot molnet: visa tydligt varför-meddelande och dölj knappen
-        // för att öppna en ny session (går ändå inte att använda utan molnanslutning).
         if(!window.cloudReady){ liveOpenBtn.style.display='none'; liveNeedCloudEl.style.display='block'; } else { liveNeedCloudEl.style.display='none'; }
         exitLiveRenderSession();
         if(liveCode && window.cloudReady) exitLiveStartListening();
