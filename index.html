@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-19-livesvar';</script>
+    <script>window.BUILD_VERSION = '2026-12-19-livesvar2';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -2433,14 +2433,14 @@
     .exit-live-need-cloud { display:none; text-align:center; font-size:12px; color:#8e8e93; background:#f7f7f9; border-radius:10px; padding:10px; }
     .exit-live-session { display:none; flex-direction:column; gap:10px; }
     .exit-live-code-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .exit-live-code { font-weight:900; font-size:15px; letter-spacing:1px; background:#f2f2f7; border-radius:8px; padding:5px 10px; color:#1d1d1f; }
+    .exit-live-code { font-weight:900; font-size:24px; letter-spacing:3px; background:#f2f2f7; border-radius:8px; padding:5px 10px; color:#1d1d1f; }
     .exit-live-status { font-weight:800; font-size:13px; border-radius:20px; padding:4px 10px; }
     .exit-live-status.open { background:#e3f9e8; color:#1a7a34; }
     .exit-live-status.closed { background:#ffe3e3; color:#c0392b; }
     .exit-live-count { margin-left:auto; font-size:12.5px; font-weight:700; color:#8e8e93; }
     .exit-live-body { display:flex; gap:14px; flex-wrap:wrap; }
     .exit-live-qr-wrap { flex:0 0 auto; text-align:center; }
-    .exit-live-qr { width:120px; height:120px; border-radius:10px; border:1.5px solid #ececf0; background:#fff; padding:6px; box-sizing:border-box; }
+    .exit-live-qr { width:160px; height:160px; border-radius:10px; border:1.5px solid #ececf0; background:#fff; padding:6px; box-sizing:border-box; }
     .exit-live-qr-hint { font-size:11px; color:#8e8e93; font-weight:700; margin-top:4px; }
     .exit-live-answers { flex:1; min-width:140px; max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
     .exit-live-empty { color:#b0b0b6; font-size:12.5px; font-style:italic; text-align:center; padding:10px 0; }
@@ -34351,7 +34351,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         function exitLiveRenderSession(){
             const active = !!liveCode;
             liveSetupEl.style.display = active ? 'none' : '';
-            liveSessionEl.style.display = active ? '' : 'none';
+            liveSessionEl.style.display = active ? 'flex' : 'none'; // FIX: '' föll tillbaka på CSS display:none, så rutan blev blank
             if(!active) return;
             liveCodeEl.textContent = liveCode;
             liveStatusEl.textContent = liveOpen ? '🟢 Öppen' : '🔴 Stängd';
