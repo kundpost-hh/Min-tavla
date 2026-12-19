@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-18-helskarm2';</script>
+    <script>window.BUILD_VERSION = '2026-12-19-forbattringar1';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -3763,6 +3763,501 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <script>
+
+    /* =====================================================================================
+       MIN TAVLA – FÖRBÄTTRINGSPAKET 2026-12-19
+       Ligger först i huvudskriptet och kopplar in sig på befintliga funktioner utan att
+       skriva om dem (funktionsdeklarationer är "hissade", så de finns redan här):
+         1. AI: aktuella Gemini-modeller på ETT ställe + robust tolkning av svaret
+         2. AI-nyckeln följer med kontot (sparas privat i molnet, om reglerna tillåter)
+         3. Bilder flyttas ut ur tavlan (IndexedDB lokalt + egna molndokument) – tavlan
+            slår inte längre i taket för localStorage (5 MB) eller Firestore (1 MB/dokument)
+         4. Ordbygget: olämpliga ord filtreras bort
+         5. Ångra / gör om (Ctrl+Z / Ctrl+Y + knappar)
+         6. Snabbare sparning medan man skriver
+         7. Elevdata & integritet (radera elevdata, info om lagring)
+         8. Dela/importera mallar som fil
+         9. Bläddra mellan sidor med tangentbord/fjärrkontroll
+        10. Tillgänglighet (fokusramar, aria-etiketter, dialogroller)
+       ===================================================================================== */
+
+    // ---------- 1. AI-MODELLER ----------
+    // Ändra BARA här när Google byter modeller. "gemini-flash-latest" pekar alltid på
+    // Googles aktuella Flash-modell; resten är reserver om den inte svarar.
+    var MT_AI_MODELS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+    (function mtPatchGeminiFetch(){
+        if (!window.fetch) return;
+        const _f = window.fetch.bind(window);
+        window.fetch = async function(input, init){
+            const url = (typeof input === 'string') ? input : (input && input.url) || '';
+            const res = await _f(input, init);
+            if (url.indexOf('generativelanguage.googleapis.com') === -1 || !res.ok) return res;
+            try {
+                const data = await res.clone().json();
+                // Nyare modeller kan dela upp svaret i flera delar (och "tankedelar").
+                // Gamla koden läser bara parts[0].text – vi slår ihop all riktig text dit.
+                (data.candidates || []).forEach(c => {
+                    const parts = (c && c.content && c.content.parts) || [];
+                    if (parts.length > 1 || (parts[0] && parts[0].thought)){
+                        const txt = parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('');
+                        c.content.parts = [{ text: txt }];
+                    }
+                });
+                return new Response(JSON.stringify(data), { status: res.status, statusText: res.statusText, headers: { 'Content-Type': 'application/json' } });
+            } catch(e){ return res; }
+        };
+    })();
+
+    // ---------- 3. BILDLAGRING ----------
+    const MT_IMG_KEYS = ['boardStateV6_', 'mintavla_templates_', 'mintavla_boardBackups_'];
+    const MT_IMG_RE = /data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+\/=]{12000,}/g;   // bilder större än ca 9 KB
+    const MT_REF_RE = /mtimg:\/\/([a-z0-9]+)/g;
+    const _mtImg = new Map();        // id -> dataURL
+    const _mtImgRev = new Map();     // dataURL -> id
+    const _mtImgUp = new Set();      // id:n som finns i molnet
+    let _mtIdb = null, _mtIdbOK = false, _mtCloudImgDisabled = false, _mtImgPending = false, _mtUploadQueue = new Set(), _mtUploading = false;
+    const _sGet = Storage.prototype.getItem, _sSet = Storage.prototype.setItem;
+    function mtRawGet(k){ return _sGet.call(localStorage, k); }
+    function mtIsImgKey(k){ return typeof k === 'string' && MT_IMG_KEYS.some(p => k.indexOf(p) === 0); }
+    function mtHash(str){
+        let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+        for (let i = 0; i < str.length; i++){ const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36) + str.length.toString(36);
+    }
+    function mtGuest(){ return !!window.isGuestMode; }
+    function mtIdbPut(id, d){
+        if (!_mtIdbOK || mtGuest()) return;
+        try { const tx = _mtIdb.transaction('img', 'readwrite'); tx.objectStore('img').put({ d: d, up: _mtImgUp.has(id) }, id); } catch(e){}
+    }
+    function mtRemember(id, d, persist){
+        _mtImg.set(id, d); _mtImgRev.set(d, id);
+        if (persist !== false) mtIdbPut(id, d);
+    }
+    // Byt ut stora bilder i en sträng mot korta referenser (mtimg://id)
+    function mtImgExtract(str, opts){
+        if (typeof str !== 'string' || str.length < 12000 || str.indexOf('data:image/') === -1) return str;
+        if (!_mtIdbOK && !(opts && opts.memoryOnly)) return str;   // utan IndexedDB: behåll gamla beteendet
+        return str.replace(MT_IMG_RE, (d) => {
+            let id = _mtImgRev.get(d);
+            if (!id){ id = mtHash(d); mtRemember(id, d, !(opts && opts.memoryOnly)); }
+            if (!(opts && opts.memoryOnly) && !_mtImgUp.has(id)) mtQueueUpload(id);
+            return 'mtimg://' + id;
+        });
+    }
+    function mtImgRestore(str){
+        if (typeof str !== 'string' || str.indexOf('mtimg://') === -1) return str;
+        return str.replace(MT_REF_RE, (m, id) => _mtImg.has(id) ? _mtImg.get(id) : m);
+    }
+    function mtMissingRefs(str){
+        const out = new Set(); if (typeof str !== 'string') return out;
+        str.replace(MT_REF_RE, (m, id) => { if (!_mtImg.has(id)) out.add(id); return m; });
+        return out;
+    }
+    let _mtQuotaWarned = false;
+    Storage.prototype.getItem = function(k){
+        if (this === localStorage && mtIsImgKey(k)){
+            if (k.indexOf('boardStateV6_') === 0) mtFlushSave();
+            return mtImgRestore(_sGet.call(this, k));
+        }
+        return _sGet.call(this, k);
+    };
+    Storage.prototype.setItem = function(k, v){
+        if (this === localStorage && mtIsImgKey(k)){
+            v = mtImgExtract(String(v));
+            try { return _sSet.call(this, k, v); }
+            catch(e){
+                if (!_mtQuotaWarned){ _mtQuotaWarned = true; setTimeout(() => { try { customAlert('Webbläsarens lagring är full, så den senaste ändringen kunde inte sparas på den här datorn. Ta bort några stora bilder eller gamla säkerhetskopior (⚙️ → 🕓 Säkerhetskopior).', '⚠️'); } catch(_){} }, 0); }
+                console.warn('[MinTavla] localStorage full:', e); return;
+            }
+        }
+        return _sSet.call(this, k, v);
+    };
+    // Läs in alla lokalt sparade bilder till minnet direkt vid start
+    const mtImgReady = new Promise((resolve) => {
+        try {
+            if (!window.indexedDB) return resolve();
+            const rq = indexedDB.open('mintavla_bilder', 1);
+            rq.onupgradeneeded = () => { try { rq.result.createObjectStore('img'); } catch(e){} };
+            rq.onerror = () => resolve();
+            rq.onblocked = () => resolve();
+            rq.onsuccess = () => {
+                _mtIdb = rq.result; _mtIdbOK = true;
+                try {
+                    const tx = _mtIdb.transaction('img', 'readonly'), st = tx.objectStore('img'), cur = st.openCursor();
+                    cur.onsuccess = () => { const c = cur.result; if (c){ const v = c.value || {}; if (v.d){ _mtImg.set(c.key, v.d); _mtImgRev.set(v.d, c.key); if (v.up) _mtImgUp.add(c.key); } c.continue(); } else resolve(); };
+                    cur.onerror = () => resolve();
+                } catch(e){ resolve(); }
+            };
+        } catch(e){ resolve(); }
+        setTimeout(resolve, 4000);
+    });
+    // --- moln: boards/{konto}/images/{id} ---
+    function mtImgCol(){
+        try { if (!window.cloudReady || !fbDB || !currentUser || mtGuest() || _mtCloudImgDisabled) return null; return fbDB.collection('boards').doc(emailKey(currentUser)).collection('images'); }
+        catch(e){ return null; }
+    }
+    function mtQueueUpload(id){ if (_mtCloudImgDisabled || mtGuest()) return; _mtUploadQueue.add(id); setTimeout(mtRunUploads, 400); }
+    async function mtRunUploads(){
+        if (_mtUploading) return; const col = mtImgCol(); if (!col) return;
+        _mtUploading = true; let any = false;
+        try {
+            for (const id of Array.from(_mtUploadQueue)){
+                const d = _mtImg.get(id); if (!d){ _mtUploadQueue.delete(id); continue; }
+                const CH = 900000, n = Math.ceil(d.length / CH);
+                try {
+                    for (let k = 0; k < n; k++) await col.doc(k === 0 ? id : id + '_' + k).set({ d: d.slice(k * CH, (k + 1) * CH), n: n, t: Date.now() });
+                    _mtImgUp.add(id); _mtUploadQueue.delete(id); mtIdbPut(id, d); any = true;
+                } catch(e){
+                    if (e && e.code === 'permission-denied'){ _mtCloudImgDisabled = true; console.warn('[MinTavla] Bilder kan inte sparas separat i molnet (Firestore-reglerna saknar boards/{id}/images). Bilderna sparas istället inuti tavlan som förut.'); }
+                    break;
+                }
+            }
+        } finally { _mtUploading = false; }
+        if (any && typeof syncToCloud === 'function') syncToCloud();   // tavlan kan nu sparas utan inbäddade bilder
+    }
+    async function mtFetchCloudImages(ids){
+        const col = mtImgCol(); if (!col) return;
+        for (const id of ids){
+            try {
+                const first = await col.doc(id).get(); if (!first.exists) continue;
+                const f = first.data(); let d = f.d || '';
+                for (let k = 1; k < (f.n || 1); k++){ const p = await col.doc(id + '_' + k).get(); d += (p.exists ? p.data().d : ''); }
+                if (d){ _mtImgUp.add(id); mtRemember(id, d); }
+            } catch(e){ if (e && e.code === 'permission-denied'){ _mtCloudImgDisabled = true; break; } }
+        }
+    }
+    // Ladda saknade bilder (minne -> IndexedDB -> moln) innan tavlan används
+    async function mtEnsureImages(str){
+        await mtImgReady;
+        let miss = mtMissingRefs(str);
+        if (miss.size) await mtFetchCloudImages(Array.from(miss));
+        return mtMissingRefs(str);
+    }
+
+    // ---------- 2. AI-NYCKEL + molnutdrag ----------
+    async function mtSyncAiKeyUp(){
+        try {
+            if (!window.cloudReady || !fbDB || !currentUser || mtGuest() || typeof aiKeyGet !== 'function') return;
+            const k = aiKeyGet(); if (!k) return;
+            await fbDB.collection('boards').doc(emailKey(currentUser)).collection('private').doc('ai').set({ key: k, t: Date.now() });
+        } catch(e){}
+    }
+    async function mtSyncAiKeyDown(){
+        try {
+            if (!window.cloudReady || !fbDB || !currentUser || mtGuest() || typeof aiKeyGet !== 'function') return;
+            if (aiKeyGet()) { mtSyncAiKeyUp(); return; }
+            const snap = await fbDB.collection('boards').doc(emailKey(currentUser)).collection('private').doc('ai').get();
+            if (snap.exists && snap.data().key) aiKeySet(snap.data().key);
+        } catch(e){}
+    }
+    if (typeof aiKeySet === 'function'){
+        const _oAiKeySet = aiKeySet;
+        aiKeySet = function(k){ _oAiKeySet(k); setTimeout(mtSyncAiKeyUp, 50); };
+    }
+    let _mtSizeWarned = false;
+    if (typeof cloudGatherData === 'function'){
+        const _oGather = cloudGatherData;
+        cloudGatherData = function(){
+            const d = _oGather();
+            // Skicka bildreferenser istället för bilder – men bara för bilder som bevisligen
+            // redan ligger i molnet. Övriga bäddas in som förut, så ingenting kan försvinna.
+            ['board', 'templates'].forEach(f => {
+                if (typeof d[f] !== 'string') return;
+                const key = (f === 'board' ? 'boardStateV6_' : 'mintavla_templates_') + currentUser;
+                const raw = mtRawGet(key) || '';
+                d[f] = raw.replace(MT_REF_RE, (m, id) => (_mtImgUp.has(id) || !_mtImg.has(id)) ? m : _mtImg.get(id));
+            });
+            const size = Object.keys(d).reduce((a, k) => a + (typeof d[k] === 'string' ? d[k].length : 0), 0);
+            if (size > 900000 && !_mtSizeWarned){
+                _mtSizeWarned = true;
+                setTimeout(() => { try { customAlert('Tavlan är nästan för stor för att sparas i molnet (max 1 MB), oftast på grund av bilder. Ta bort några bilder, eller be den som sköter appen aktivera bildlagring i molnet.', '⚠️'); } catch(_){} }, 0);
+            }
+            return d;
+        };
+    }
+
+    // ---------- 3b. Tavlan byggs först när bilderna finns ----------
+    if (typeof initBoard === 'function'){
+        const _oInit = initBoard;
+        initBoard = function(){
+            const r = _oInit.apply(this, arguments);
+            try { mtHistReset(); } catch(e){}
+            try {
+                const raw = mtRawGet('boardStateV6_' + currentUser) || '';
+                if (mtMissingRefs(raw).size){
+                    _mtImgPending = true;          // spara inget förrän bilderna är på plats
+                    const user = currentUser;
+                    mtEnsureImages(raw).then((still) => {
+                        _mtImgPending = false;
+                        if (user !== currentUser) return;
+                        _oInit();                  // rita om tavlan, nu med bilderna
+                        try { mtHistReset(); } catch(e){}
+                        if (still.size) setTimeout(() => { try { customAlert(still.size + ' bild(er) på tavlan kunde inte hämtas på den här datorn. De finns kvar på datorn där de lades in.', 'ℹ️'); } catch(_){} }, 300);
+                    });
+                }
+            } catch(e){ _mtImgPending = false; }
+            setTimeout(mtSyncAiKeyDown, 1500);
+            setTimeout(mtRunUploads, 2500);
+            return r;
+        };
+    }
+
+
+    // Import av sidor från molnkopior/säkerhetskopior: lägg tillbaka bilderna först
+    if (typeof openImportPagesDialog === 'function'){
+        const _oImp = openImportPagesDialog;
+        openImportPagesDialog = function(boardStr, label){
+            if (typeof boardStr === 'string' && mtMissingRefs(boardStr).size){
+                mtEnsureImages(boardStr).then(() => _oImp(mtImgRestore(boardStr), label));
+                return;
+            }
+            return _oImp(mtImgRestore(boardStr), label);
+        };
+    }
+
+    // ---------- 6. SNABBARE SPARNING + 5. ÅNGRA ----------
+    let _mtSaveTimer = null, _mtRestoring = false;
+    const _oSave = (typeof saveBoardState === 'function') ? saveBoardState : null;
+    function mtDoSave(){
+        _mtSaveTimer = null;
+        if (_mtImgPending) return;
+        _oSave();
+        try { mtHistRecord(); } catch(e){}
+    }
+    function mtFlushSave(){ if (_mtSaveTimer){ clearTimeout(_mtSaveTimer); mtDoSave(); } }
+    if (_oSave){
+        saveBoardState = function(){
+            if (_mtImgPending) return;
+            const ev = window.event, t = ev && ev.type;
+            // Medan man skriver: spara högst var 300:e ms. Allt annat (klick, stäng, byt sida,
+            // logga ut ...) sparas direkt precis som förut.
+            if (t === 'input' || t === 'keyup' || t === 'keydown' || t === 'keypress' || t === 'pointermove' || t === 'mousemove' || t === 'touchmove'){
+                clearTimeout(_mtSaveTimer); _mtSaveTimer = setTimeout(mtDoSave, 300); return;
+            }
+            if (_mtSaveTimer) clearTimeout(_mtSaveTimer);
+            mtDoSave();
+        };
+        ['pagehide', 'beforeunload'].forEach(n => window.addEventListener(n, mtFlushSave));
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') mtFlushSave(); });
+    }
+    const _mtHist = {};
+    function mtActiveCanvas(){ return document.querySelector('.canvas-page.active'); }
+    function mtSnap(canvas){
+        const arr = []; canvas.querySelectorAll('.widget').forEach(w => { if (w.closest('.canvas-page') === canvas) arr.push(serializeWidget(w)); });
+        return mtImgExtract(JSON.stringify(arr), { memoryOnly: true });
+    }
+    function mtHistReset(){
+        Object.keys(_mtHist).forEach(k => delete _mtHist[k]);
+        setTimeout(() => { const c = mtActiveCanvas(); if (c && c.id) _mtHist[c.id] = { stack: [], redo: [], last: mtSnap(c) }; mtUndoUI(); }, 0);
+    }
+    function mtHistRecord(){
+        const c = mtActiveCanvas(); if (!c || !c.id) return;
+        const snap = mtSnap(c); let h = _mtHist[c.id];
+        if (!h){ _mtHist[c.id] = { stack: [], redo: [], last: snap }; mtUndoUI(); return; }
+        if (snap === h.last) return;
+        if (!_mtRestoring){ h.stack.push(h.last); if (h.stack.length > 40) h.stack.shift(); h.redo = []; }
+        h.last = snap; mtUndoUI();
+    }
+    function mtApplySnap(c, snap){
+        _mtRestoring = true;
+        try {
+            Array.from(c.querySelectorAll('.widget')).forEach(w => { if (w.closest('.canvas-page') === c) w.remove(); });
+            JSON.parse(mtImgRestore(snap)).forEach(st => spawnWidgetFromState(st));
+            if (_mtSaveTimer) clearTimeout(_mtSaveTimer);
+            mtDoSave();
+        } finally { _mtRestoring = false; }
+        mtUndoUI();
+    }
+    function mtUndo(){
+        if (typeof canEditBoard === 'function' && !canEditBoard()) return;
+        mtFlushSave();
+        const c = mtActiveCanvas(); const h = c && _mtHist[c.id]; if (!h || !h.stack.length) return;
+        const target = h.stack.pop(); h.redo.push(h.last); h.last = target; mtApplySnap(c, target);
+    }
+    function mtRedo(){
+        if (typeof canEditBoard === 'function' && !canEditBoard()) return;
+        const c = mtActiveCanvas(); const h = c && _mtHist[c.id]; if (!h || !h.redo.length) return;
+        const target = h.redo.pop(); h.stack.push(h.last); h.last = target; mtApplySnap(c, target);
+    }
+    window.mtUndo = mtUndo; window.mtRedo = mtRedo;
+    function mtUndoUI(){
+        const bar = document.getElementById('mt-undo-bar'); if (!bar) return;
+        const c = mtActiveCanvas(); const h = c && _mtHist[c.id];
+        const u = !!(h && h.stack.length), r = !!(h && h.redo.length);
+        document.getElementById('mt-undo-btn').disabled = !u;
+        document.getElementById('mt-redo-btn').disabled = !r;
+        bar.style.display = (u || r) ? 'flex' : 'none';
+    }
+    if (typeof goToPageByIndexV6 === 'function'){
+        const _oGo = goToPageByIndexV6;
+        goToPageByIndexV6 = function(){
+            mtFlushSave();
+            const r = _oGo.apply(this, arguments);
+            try { const c = mtActiveCanvas(); if (c && c.id && !_mtHist[c.id]) _mtHist[c.id] = { stack: [], redo: [], last: mtSnap(c) }; } catch(e){}
+            mtUndoUI();
+            return r;
+        };
+    }
+
+    // ---------- 4. ORDFILTER (Ordbygget) ----------
+    const MT_BLOCK_PREFIX = ['knull','fitt','kuk','hora','horor','horbarn','horbock','horbög','horeri','horgata','horhus','horig','horkarl','horkund','horköp','horunge','jävl','jävel','helvet','satan','fanimej','fanskap','fanstyg','skit','bajs','piss','rövbild','rövhatt','rövhål','rövhår','rövkrok','rövpump','arsl','bög','flata','flatlus','neger','negr','zigen','blatt','mutta','snopp','tutt','pattar','patte','porr','onan','runk','våldt','orgasm','kondom','penis','vagin','kåt','luder','slampa','slyn','knark','kokain','heroin','hasch','nazi','självmord','mörda','mördar','mördat','mördad','mordhot','mordbrand','sexmord','dödshot','dödsdos','dödshjälp','bombhot','bombdåd','knivdåd','knivhot','knivhugg','knivrån','terror','tortyr','idiot','dumfan','kattfan','kattröv','grisröv','snusk','slödder','fjoll','tjockis','fetto','fettman','bitch','fuck','asskoj','asskön','assnabb','assnygg','asstor','assugen','assvår','assöt','transa','fylleri','fyllek','fyllo','fullis','ölsupa','ölsugen','supa','vodka','fetisch','kukhora','böghora','dödkött','liklukt','blodbad'];
+    const MT_BLOCK_EXACT = new Set(['homo','fyllan','sext','sexet','sexig','sexigt','sexiga','sexigare','sexigaste','sexism','sexist','sexistisk']);
+    const MT_SEX_OK = ['sexa','sexan','sexor','sexorna','sexkant','sexling','sextant','sextett','sexti','sexton','sexår','sexdel','sexpack','sexvärd','sexdubb','sexfald','sexhörn','sexsid'];
+    const MT_ALLOW = new Set(['moskit','negera','negerar','negerat','ströv','ströva','trunk','tutti','unisex','slyngel','bisexuell']);
+    function mtWordBlocked(w){
+        w = (w || '').toLowerCase();
+        if (MT_ALLOW.has(w)) return false;
+        if (MT_BLOCK_EXACT.has(w)) return true;
+        if (MT_BLOCK_PREFIX.some(p => w.indexOf(p) === 0)) return true;
+        if (w.indexOf('sex') !== -1 && !(w.indexOf('sex') === 0 && MT_SEX_OK.some(p => w.indexOf(p) === 0))) return true;
+        if (/(kuk|fitta|fittan|röv|knull|porr|runk|bög|hora|horan|skit|piss|bajs)$/.test(w) && w.length > 4) return true;
+        return false;
+    }
+    window.mtWordBlocked = mtWordBlocked;
+    if (typeof obSets === 'function'){
+        const _oObSets = obSets;
+        let _mtObFiltered = null;
+        obSets = function(){
+            if (_mtObFiltered) return _mtObFiltered;
+            const S = _oObSets();
+            const commonArr = S.commonArr.filter(w => !mtWordBlocked(w));
+            const lemma = new Set(); S.lemma.forEach(w => { if (!mtWordBlocked(w)) lemma.add(w); });
+            _mtObFiltered = { commonArr: commonArr, common: new Set(commonArr), lemma: lemma };
+            return _mtObFiltered;
+        };
+    }
+    if (typeof obIsWord === 'function'){
+        const _oObIsWord = obIsWord;
+        obIsWord = function(w){ if (mtWordBlocked(w)) return false; return _oObIsWord(w); };
+    }
+
+    // ---------- 7. ELEVDATA & INTEGRITET ----------
+    const MT_ELEV_TYPES = ['ELEVER', 'NÄRVARO', 'BORDSPLACERING', 'SLUMPA NAMN', 'SKAPA GRUPPER', 'TURORDNING'];
+    function mtElevDialog(){
+        const cloud = !!(window.cloudReady && !mtGuest());
+        const ov = document.createElement('div');
+        ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Elevdata och integritet');
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000001;display:flex;align-items:center;justify-content:center;padding:16px;';
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px 22px 18px;font-family:inherit;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow:auto;';
+        const n = document.querySelectorAll(MT_ELEV_TYPES.map(t => '.widget[data-widget-type="' + t + '"]').join(',')).length;
+        box.innerHTML = '<div style="font-size:20px;font-weight:800;margin-bottom:10px;">🛡️ Elevdata &amp; integritet</div>'
+            + '<div style="font-size:14px;line-height:1.55;color:#333;">'
+            + '<p style="margin:0 0 10px;"><b>Var sparas elevernas namn?</b><br>' + (cloud
+                ? 'Klasslistor och widgetar med namn sparas på ditt konto i Google Firebase (Firestore), och en kopia i den här webbläsaren. Bara du som är inloggad kan se din tavla.'
+                : 'Allt sparas bara i den här webbläsaren på den här datorn. Ingenting skickas till någon server.') + '</p>'
+            + '<p style="margin:0 0 10px;"><b>Tips:</b> använd gärna förnamn eller initialer. Skriv aldrig personnummer, betyg eller känsliga uppgifter på tavlan.</p>'
+            + '<p style="margin:0 0 14px;color:#666;">På tavlan finns just nu <b>' + n + '</b> widget(ar) som kan innehålla elevnamn (Elever, Närvaro, Bordsplacering, Slumpa namn, Grupper, Turordning).</p></div>';
+        const mk = (txt, danger, fn) => { const b = document.createElement('button'); b.textContent = txt; b.style.cssText = 'display:block;width:100%;margin:6px 0;padding:11px 14px;border-radius:10px;border:1.5px solid ' + (danger ? '#ff3b30' : '#d1d1d6') + ';background:' + (danger ? '#fff5f5' : '#f2f2f7') + ';color:' + (danger ? '#c00' : '#222') + ';font-weight:700;font-size:14px;cursor:pointer;text-align:left;'; b.onclick = fn; box.appendChild(b); return b; };
+        const close = () => { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+        mk('🗑️ Radera alla sparade klasslistor', true, () => customConfirm('Radera alla sparade klasslistor? Det går inte att ångra.', () => {
+            try { localStorage.setItem('savedClassLists_' + currentUser, '{}'); } catch(e){}
+            if (typeof syncToCloud === 'function') syncToCloud(); close(); customAlert('Klasslistorna är raderade.', '✅');
+        }));
+        mk('🧹 Ta bort alla widgetar med elevnamn (alla sidor)', true, () => customConfirm('Ta bort alla ' + n + ' widgetar med elevnamn från alla sidor?', () => {
+            document.querySelectorAll(MT_ELEV_TYPES.map(t => '.widget[data-widget-type="' + t + '"]').join(',')).forEach(w => w.remove());
+            saveBoardState(); close(); customAlert('Widgetarna med elevnamn är borttagna.', '✅');
+        }));
+        mk('🕓 Radera gamla säkerhetskopior (kan innehålla namn)', true, () => customConfirm('Radera alla säkerhetskopior av tavlan på den här datorn?', () => {
+            try { localStorage.removeItem('mintavla_boardBackups_' + currentUser); } catch(e){}
+            close(); customAlert('Säkerhetskopiorna är raderade.', '✅');
+        }));
+        mk('Stäng', false, close).style.textAlign = 'center';
+        ov.appendChild(box); ov.onclick = (e) => { if (e.target === ov) close(); };
+        (document.getElementById('cb-app-wrapper') || document.body).appendChild(ov);
+    }
+    window.mtElevDialog = mtElevDialog;
+
+    // ---------- 8. DELA / IMPORTERA MALLAR ----------
+    function mtExportTemplate(t){
+        try {
+            const blob = new Blob([JSON.stringify({ mintavlaMall: 1, name: t.name || 'Mall', widgets: t.widgets || [] })], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = ((t.name || 'Mall').replace(/[^A-Za-z0-9ÅÄÖåäö _-]/g, '').trim() || 'Mall') + '.mintavla.json';
+            document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        } catch(e){ customAlert('Kunde inte spara mallen som fil.', '⚠️'); }
+    }
+    function mtImportTemplate(){
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+        inp.onchange = () => {
+            const f = inp.files && inp.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = () => {
+                try {
+                    const o = JSON.parse(rd.result);
+                    if (!o || !Array.isArray(o.widgets)) throw new Error('fel format');
+                    spTemplates.push({ name: String(o.name || 'Importerad mall').slice(0, 80), widgets: o.widgets });
+                    spSavePersonal('templates', spTemplates); renderSidePocket();
+                    customAlert('Mallen "' + (o.name || 'Importerad mall') + '" har lagts till under Mallar.', '✅');
+                } catch(e){ customAlert('Filen är ingen giltig Min Tavla-mall.', '⚠️'); }
+            };
+            rd.readAsText(f);
+        };
+        inp.click();
+    }
+    window.mtExportTemplate = mtExportTemplate; window.mtImportTemplate = mtImportTemplate;
+
+    // ---------- 9. TANGENTBORD: ÅNGRA + BLÄDDRA ----------
+    function mtTyping(t){ return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }
+    document.addEventListener('keydown', (e) => {
+        if (mtTyping(e.target)) return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); if (e.shiftKey) mtRedo(); else mtUndo(); return; }
+        if (mod && !e.altKey && (e.key === 'y' || e.key === 'Y')){ e.preventDefault(); mtRedo(); return; }
+        if (mod || e.altKey) return;
+        if (document.querySelector('.widget-fs-active') || document.querySelector('[aria-modal="true"]')) return;
+        const inFs = !!document.fullscreenElement;
+        // PageUp/PageDown fungerar alltid (vanliga presentationsklickers), pilarna i helskärm
+        if (e.key === 'PageDown' || (inFs && e.key === 'ArrowRight')){ if (typeof nextPageV6 === 'function'){ e.preventDefault(); nextPageV6(); } }
+        else if (e.key === 'PageUp' || (inFs && e.key === 'ArrowLeft')){ if (typeof prevPageV6 === 'function'){ e.preventDefault(); prevPageV6(); } }
+    });
+
+    // ---------- 10. GRÄNSSNITT + TILLGÄNGLIGHET ----------
+    function mtInitUI(){
+        const css = document.createElement('style');
+        css.textContent = ''
+            + 'button:focus-visible,[role="button"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #1a73e8!important;outline-offset:2px!important;}'
+            + '#mt-undo-bar{position:fixed;left:12px;bottom:26px;z-index:9990;display:none;gap:4px;background:rgba(255,255,255,.95);border:1px solid #e5e5ea;border-radius:22px;padding:4px;box-shadow:0 4px 16px rgba(0,0,0,.12);}'
+            + '#mt-undo-bar button{border:none;background:#f2f2f7;border-radius:18px;width:40px;height:36px;font-size:18px;cursor:pointer;color:#1c1c1e;}'
+            + '#mt-undo-bar button:disabled{opacity:.35;cursor:default;}'
+            + '.widget-fs-active #mt-undo-bar,.board-locked #mt-undo-bar{display:none!important;}'
+            + '@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;}}';
+        document.head.appendChild(css);
+        const bar = document.createElement('div'); bar.id = 'mt-undo-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ångra och gör om');
+        bar.innerHTML = '<button id="mt-undo-btn" title="Ångra (Ctrl+Z)" aria-label="Ångra" onclick="mtUndo()">↶</button><button id="mt-redo-btn" title="Gör om (Ctrl+Y)" aria-label="Gör om" onclick="mtRedo()">↷</button>';
+        (document.getElementById('cb-app-wrapper') || document.body).appendChild(bar);
+        // Inställningar: Elevdata-knapp
+        const grid = document.getElementById('settings-pocket-grid');
+        if (grid && !document.getElementById('mt-elev-btn')){
+            const b = document.createElement('button'); b.className = 'tool-btn'; b.id = 'mt-elev-btn'; b.onclick = mtElevDialog;
+            b.innerHTML = '<div class="icon">🛡️</div><div class="label">Elevdata</div>'; grid.appendChild(b);
+        }
+        // Mallar: importknapp
+        const tadd = document.getElementById('sp-template-add');
+        if (tadd && !document.getElementById('mt-tpl-import')){
+            const b = document.createElement('button'); b.className = 'sp-add-btn'; b.id = 'mt-tpl-import'; b.textContent = '📥 Importera mall från fil'; b.onclick = mtImportTemplate; tadd.appendChild(b);
+        }
+        // Dialoger
+        document.querySelectorAll('[id$="-overlay"]').forEach(o => { o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); });
+        // aria-etiketter på knappar som bara har en emoji
+        const label = (root) => {
+            (root.querySelectorAll ? root.querySelectorAll('button:not([aria-label])') : []).forEach(b => {
+                const txt = (b.textContent || '').trim();
+                if (!/[A-Za-zÅÄÖåäöÉé0-9]/.test(txt)){ const t = b.getAttribute('title'); if (t) b.setAttribute('aria-label', t); }
+            });
+        };
+        label(document);
+        let pend = false;
+        new MutationObserver(() => {
+            if (pend) return; pend = true;
+            (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => { pend = false; label(document); });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mtInitUI); else setTimeout(mtInitUI, 0);
+    /* ==================== SLUT PÅ FÖRBÄTTRINGSPAKETET ==================== */
+
     // BUILD_VERSION: uppdateras varje gång en ny fil skickas - gör det möjligt att på 2 sekunder
     // se ("Om appen" i inställningarna, eller badgen längst ner i hörnet) om enheten du sitter vid
     // faktiskt kör den senaste filen, eller en gammal version som glömts uppdatera någonstans.
@@ -6402,6 +6897,7 @@
             const row=document.createElement('div'); row.className='sp-item';
             const nm=document.createElement('div'); nm.className='sp-item-go'; nm.innerText=t.name||('Mall '+(i+1)); nm.title='Klicka för att infoga som ny sida'; nm.onclick=()=> insertTemplate(t);
             row.appendChild(nm);
+            { const sh=document.createElement('button'); sh.className='sp-icon-btn'; sh.innerHTML='📤'; sh.title='Dela mallen (spara som fil)'; sh.setAttribute('aria-label','Dela mallen '+(t.name||'')); sh.onclick=(e)=>{ e.stopPropagation(); mtExportTemplate(t); }; row.appendChild(sh); }
             if(manage){ const del=document.createElement('button'); del.className='sp-icon-btn'; del.innerHTML='🗑'; del.title='Ta bort mall'; del.onclick=()=> deleteTemplate(i); row.appendChild(del); }
             tEl.appendChild(row);
         });
@@ -7843,7 +8339,7 @@
     async function aiGenerateBegreppskortList(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar begreppskort för klassrummet. Returnera ENDAST giltig JSON i formen {\"begrepp\":[{\"ord\":\"begreppet\",\"emoji\":\"en passande emoji\",\"forklaring\":\"kort förklaring\",\"exempel\":\"konkret exempel\",\"komihag\":\"kort minnesregel\"}]}. Allt på svenska, anpassat till angiven årskurs/ämne. Skapa så många som anges i uppgiften, annars 5 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -8085,7 +8581,7 @@
     async function aiGenerateNoFragaList(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar korta, nyfikenhetsväckande NO-frågor (\"dagens fråga\") att fundera över i klassrummet. Returnera ENDAST giltig JSON i formen {\"fragor\":[{\"fraga\":\"frågan\",\"svar\":\"svaret med en kort förklaring\"}]}. Allt på svenska, anpassat till angiven årskurs/ämne. Skapa så många som anges i uppgiften, annars 5 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -8366,7 +8862,7 @@
     async function aiGenerateSantFalsktList(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar sant/falskt-påståenden för klassrummet. Returnera ENDAST giltig JSON i formen {\"pastaenden\":[{\"text\":\"ett kort sakpåstående\",\"correct\":true,\"motivering\":\"kort förklaring\"}]}. Regler: text är ett kort, konkret sakpåstående på svenska inom angivet ämne/årskurs. correct är true om påståendet är sant, false om det är falskt. motivering är en kort, pedagogisk förklaring till bedömningen. Skapa så många som anges i uppgiften, annars 5 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -11140,7 +11636,7 @@
     async function aiGenerateSkrivstart(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar kreativa skrivstarter/skrivuppgifter för svenskundervisning. Returnera ENDAST giltig JSON i formen {\"prompts\":[\"skrivstart 1\",\"skrivstart 2\"]}. Regler: varje skrivstart är en kort mening eller ofullbordad mening på svenska som en elev kan fortsätta skriva på, anpassad till angiven årskurs/tema. Skapa så många som anges i uppgiften, annars 8 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -11684,7 +12180,7 @@
         userPrompt = withArskurs(userPrompt);
         const roller = meningsbyggnadRoller(level);
         const instruction = "Du är en lärarassistent som skapar övningsmeningar för meningsbyggnad i svenskundervisning. Returnera ENDAST giltig JSON i formen {\"meningar\":[{\"words\":[\"del1\",\"del2\",\"del3\"]}]}. Regler: varje mening ska delas upp i exakt " + roller.length + " delar i denna ordning: " + roller.join(', ') + ". Varje del ska vara en sammanhängande fras (t.ex. \"Den lilla flickan\" som ett Subjekt, inte uppdelat i flera ord). Meningarna ska vara grammatiskt korrekta och på svenska, anpassade till angivet ämne/årskurs. Skapa så många som anges i uppgiften, annars 8 st. Om ingen årskurs anges, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -12498,7 +12994,7 @@
     async function aiGenerateKallkritikList(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar källkritik-övningar för klassrummet. Returnera ENDAST giltig JSON i formen {\"exempel\":[{\"text\":\"påstående eller nyhet\",\"correct\":true,\"motivering\":\"kort förklaring\"}]}. Regler: text är ett kort påstående eller en \"nyhet\" på svenska som eleverna ska bedöma om det är trovärdigt. correct är true om källan/påståendet är trovärdigt, false om det inte är det. motivering är en kort, pedagogisk förklaring till bedömningen, anpassad till angiven årskurs/ämne. Skapa så många som anges i uppgiften, annars 5 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -14924,7 +15420,7 @@
     }
     async function aiGenerateGotd(kind, userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: GOTD_AI_INSTR[kind] + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -23229,7 +23725,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar kompletta läsförståelseövningar för klassrummet, med text och alla tillhörande uppgifter enligt exakt det JSON-schema som beskrivs nedan. Returnera ENDAST giltig JSON, ingen annan text, ingen markdown.";
         const schemaPrompt = buildLasfAiChatPrompt(userPrompt, typNamn);
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\n" + schemaPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -29583,7 +30079,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     async function aiGenerateBerattarTema(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar temaordlistor till en berättartärning för kreativt skrivande. Returnera ENDAST giltig JSON i formen {\"karaktar\":[...],\"plats\":[...],\"foremal\":[...],\"problem\":[...]}, med minst 8 korta ord/fraser i varje lista, alla kopplade till det angivna temat. Allt på svenska. Om ingen årskurs anges, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nTema: " + userPrompt }] }], generationConfig:{ temperature:0.95, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -31734,7 +32230,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     async function aiGeneratePoll(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar en fråga med svarsalternativ till en omröstning/quiz för klassrummet. Returnera ENDAST giltig JSON i formen {\"question\":\"frågetext\",\"options\":[\"alt1\",\"alt2\",\"alt3\"],\"correctIndex\":0}. Regler: question är en tydlig fråga på svenska. options är 2-6 korta svarsalternativ. correctIndex är 0-baserat index för rätt svar om frågan har ett facit (t.ex. ett kunskapsquiz), annars -1 om det är en ren åsiktsomröstning utan rätt svar. Om ingen årskurs anges, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.85, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -31928,7 +32424,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     async function aiGenerateQuiz(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar frågor till en flervalsquiz för klassrummet. Returnera ENDAST giltig JSON i formen {\"questions\":[{\"question\":\"frågetext\",\"options\":[\"alt1\",\"alt2\",\"alt3\",\"alt4\"],\"correctIndex\":0}]}. Regler: varje question är en tydlig fråga på svenska anpassad till angiven årskurs/ämne. options är 3-4 korta, tydliga svarsalternativ. correctIndex är 0-baserat index för det rätta alternativet i options-listan. Skapa så många frågor som anges i uppgiften, annars 8 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.8, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -32449,7 +32945,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     async function aiGenerateRimlighetList(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar rimlighetsövningar i matematik för klassrummet. Returnera ENDAST giltig JSON i formen {\"exempel\":[{\"text\":\"ett vardagsproblem med ett givet svar\",\"correct\":true,\"motivering\":\"kort förklaring\"}]}. Regler: text beskriver en vardagssituation med ett konkret, givet svar/resultat på svenska som eleverna ska bedöma är rimligt eller inte (t.ex. en uträkning, ett antal, en mätning). correct är true om svaret är rimligt, false om det inte är det. motivering är en kort, pedagogisk förklaring, anpassad till angiven årskurs/ämne. Skapa så många som anges i uppgiften, annars 5 st. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -33024,7 +33520,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     async function aiGenerateExitFragor(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar återkopplings- och reflektionsfrågor att använda som \"exit ticket\" i slutet av en lektion, tillsammans med ett kort exempel på ett bra svar till varje fråga. Returnera ENDAST giltig JSON i formen {\"fragor\":[{\"fraga\":\"fråga 1\",\"svar\":\"exempel på svar 1\"}]}. Varje fråga ska vara kort och på svenska, anpassad till angivet ämne/årskurs. Varje exempelsvar ska vara kort (1-2 meningar) och visa hur ett bra, konkret svar från en elev skulle kunna se ut. Skapa så många som anges i uppgiften, annars 6 st. Om ingen årskurs anges, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.9, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
@@ -33103,7 +33599,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     }
 
     async function aiGenerateLektion(prompt, apiKey){
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: prompt }] }], generationConfig:{ temperature:0.7, responseMimeType:"application/json", maxOutputTokens: 8192 } };
         let lastErr='';
         for(const m of models){
@@ -33243,7 +33739,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     }
 
     async function aiGenerateArbetsblad(prompt, apiKey){
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: prompt }] }], generationConfig:{ temperature:0.8, responseMimeType:"application/json", maxOutputTokens: 8192 } };
         let lastErr='';
         for(const m of models){
@@ -35548,7 +36044,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     async function aiGenerateCrossword(userPrompt, apiKey){
         userPrompt = withArskurs(userPrompt);
         const instruction = "Du är en lärarassistent som skapar korsordsord. Returnera ENDAST giltig JSON i formen {\"words\":[{\"word\":\"ORD\",\"clue\":\"kort ledtråd\"}]}. Regler: varje word är ETT enda ord utan mellanslag, bindestreck eller siffror, på svenska, versaler, 2-12 bokstäver. clue är en kort svensk ledtråd anpassad till angiven årskurs. Om ett antal ord anges, försök följa det. Om ingen årskurs anges i uppgiften, anta mellanstadienivå (åk 4–6, ca 10–12 år) som standard. Ingen annan text, ingen markdown.";
-        const models = ["gemini-2.0-flash","gemini-1.5-flash-latest","gemini-1.5-flash"];
+        const models = MT_AI_MODELS;
         const bodyObj = { contents:[{ parts:[{ text: instruction + "\n\nUppgift: " + userPrompt }] }], generationConfig:{ temperature:0.8, responseMimeType:"application/json" } };
         let lastErr='';
         for(const m of models){
