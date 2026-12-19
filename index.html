@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-19-forbattringar1';</script>
+    <script>window.BUILD_VERSION = '2026-12-19-hjarngympa';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -371,6 +371,7 @@
             <button class="tool-btn" data-cat="lek" onclick="createSkamt()"><div class="icon">😂</div><div class="label">Skämt</div></button>
             <button class="tool-btn" data-cat="lek" onclick="createJulkalender()"><div class="icon">🎄</div><div class="label">Julkalender</div></button>
             <button class="tool-btn" data-cat="lek" onclick="createGator()"><div class="icon">🧩</div><div class="label">Gåtor</div></button>
+            <button class="tool-btn" data-cat="lek" onclick="createHjarngympa()"><div class="icon">🧠</div><div class="label">Hjärngympa</div></button>
             <button class="tool-btn" onclick="createQRCode()"><div class="icon"><svg viewBox="0 0 100 100" width="21" height="21" style="display:block;margin:0 auto;"><g fill="#3a3a3c"><rect x="5" y="5" width="28" height="28" fill="none" stroke="#3a3a3c" stroke-width="7"/><rect x="14" y="14" width="10" height="10"/><rect x="67" y="5" width="28" height="28" fill="none" stroke="#3a3a3c" stroke-width="7"/><rect x="76" y="14" width="10" height="10"/><rect x="5" y="67" width="28" height="28" fill="none" stroke="#3a3a3c" stroke-width="7"/><rect x="14" y="76" width="10" height="10"/><rect x="45" y="9" width="9" height="9"/><rect x="45" y="27" width="9" height="9"/><rect x="50" y="50" width="9" height="9"/><rect x="68" y="50" width="9" height="9"/><rect x="86" y="50" width="9" height="9"/><rect x="50" y="68" width="9" height="9"/><rect x="68" y="68" width="9" height="9"/><rect x="86" y="86" width="9" height="9"/><rect x="50" y="86" width="9" height="9"/><rect x="68" y="86" width="9" height="9"/></g></svg></div><div class="label">QR-Kod</div></button>
         </div>
 
@@ -2798,6 +2799,35 @@
     .gator-widget .gator-visa { flex:1.3; background:#4f46e5; }
     .gator-widget .gator-tips, .gator-widget .gator-ny { flex:1; }
     .gator-widget .gator-las { flex:0 0 auto; padding-left:12px; padding-right:12px; }
+    /* HJÄRNGYMPA (bygger på Skämt/Gåtor-stilen) */
+    .hg-widget .widget-body { padding:12px 14px; }
+    .hg-solved { text-align:center; font-size:13px; font-weight:700; color:#0e4a4a; margin:-2px 0 8px; }
+    .hg-solved b { color:#ff6b4a; font-size:16px; }
+    .hg-kort { background:linear-gradient(135deg,#e6f6f3,#fff6dc); border-color:#5fb3a6; position:relative; }
+    .hg-kort.hg-klar { border-color:#f5b800; box-shadow:0 0 0 3px #ffd23f55; }
+    .hg-klar-tag { position:absolute; top:-11px; right:14px; background:#ffd23f; color:#1a1c1c; font-size:11px; font-weight:900; border-radius:999px; padding:2px 10px; display:none; }
+    .hg-kort.hg-klar .hg-klar-tag { display:block; }
+    .hg-rad { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .hg-tagg { color:#fff !important; border:none !important; }
+    .hg-pos { font-size:11px; font-weight:800; color:#6b7280; }
+    .hg-fraga { font-size:19px; white-space:pre-line; }
+    .hg-ledtrad { font-size:15px; font-weight:700; color:#92400e; background:#fffbeb; border:1.5px dashed #fcd34d; border-radius:10px; padding:8px 10px; animation:popIn .3s ease; }
+    .hg-svar { color:#0a3838; border-color:#5fb3a6; }
+    .hg-svar .hg-forkl { display:block; font-size:14px; font-weight:600; color:#35524f; margin-top:6px; line-height:1.4; }
+    .hg-widget .hg-visa { flex:1.3; background:#ff6b4a; }
+    .hg-widget .hg-tips { flex:1; }
+    .hg-widget .hg-las { flex:0 0 auto; padding-left:12px; padding-right:12px; }
+    .hg-nav { display:flex; gap:6px; margin-top:6px; }
+    .hg-nav .btn { flex:1; }
+    .hg-widget .hg-lost { flex:1.4; background:#ffd23f; color:#1a1c1c; }
+    .hg-timer { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; margin-top:8px; background:#0e4a4a; border-radius:12px; padding:6px 8px; }
+    .hg-timer span { font-size:12px; font-weight:800; color:#bfe0db; }
+    .hg-timer button { background:#ffffff22; color:#fff; border:none; border-radius:8px; padding:4px 9px; font-weight:700; font-size:12px; cursor:pointer; }
+    .hg-timer button:hover { background:#ffffff38; }
+    .hg-klocka { font-size:20px; font-weight:900; color:#ffd23f; min-width:3.2ch; text-align:center; font-variant-numeric:tabular-nums; }
+    .hg-klocka.hg-slut { color:#ff6b4a; animation:hgBlink .5s 6; }
+    @keyframes hgBlink { 50% { opacity:.2; } }
+    @media (prefers-reduced-motion: reduce){ .hg-klocka.hg-slut { animation:none; } }
     /* BRAIN BREAK WIDGET */
     .bb-widget { min-width: 320px; }
     .bb-widget .widget-inner { background: transparent !important; box-shadow: none !important; border: none !important; }
@@ -6130,6 +6160,7 @@
                 else if (type === 'MUSIK') { state.data.tab = w.dataset.musikTab || 'rytm'; }
                 else if (type === 'BILD & SLÖJD') { state.data.tab = w.dataset.bildTab || 'rittema'; }
                 else if (type === 'GÅTOR') { try{ state.data = JSON.parse(w.dataset.gator || '{}'); }catch(e){ state.data={}; } }
+                else if (type === 'HJÄRNGYMPA') { try{ state.data = JSON.parse(w.dataset.hjarngympa || '{}'); }catch(e){ state.data={}; } }
                 else if (type === 'JULKALENDER') { try{ state.data = JSON.parse(w.dataset.julkal || '{}'); }catch(e){ state.data={}; } }
                 else if (type === 'SKÄMT') { try{ state.data = JSON.parse(w.dataset.skamt || '{}'); }catch(e){ state.data={}; } }
                 else if (type === 'BRAIN BREAK') { try { state.data.videos = JSON.parse(w.dataset.videos || '[]'); } catch(e){ state.data.videos = []; } }
@@ -6272,6 +6303,7 @@
             else if (w.type === 'SKÄMT') createSkamt(w);
             else if (w.type === 'JULKALENDER') createJulkalender(w);
             else if (w.type === 'GÅTOR') createGator(w);
+            else if (w.type === 'HJÄRNGYMPA') createHjarngympa(w);
             // FIX: "Lugn & ro"-widgeten (andningspaus) gick att lägga till från verktygslådan, men
             // saknades helt här i återställningslogiken - den försvann alltså tyst varje gång sidan
             // laddades om, eftersom inget kändes igen den och byggde upp den på nytt.
@@ -16208,6 +16240,103 @@
         render();
     }
     window.createGator = createGator;
+
+    // ============================================================
+    // HJÄRNGYMPA – gåtor, kluringar, tankenötter och logik som klassen löser tillsammans.
+    // Ett problem i taget: ledtråd, svar med förklaring, tänktid och "Vi löste den!".
+    // Vilka problem klassen löst sparas i widgeten (följer med tavlan och molnet).
+    // ============================================================
+    const HG_KAT = { g:['Gåta','#7a4fd6'], k:['Kluring','#ff6b4a'], t:['Tankenöt','#1f8a5b'], l:['Logik','#2a6fdb'] };
+    const HG_FLIKAR = [['all','🧠 Alla'],['g','Gåtor'],['k','Kluringar'],['t','Tankenötter'],['l','Logik']];
+    // [kategori, fråga, ledtråd, svar, förklaring]
+    const HG_BANK = [["g", "Vad har nycklar men kan inte öppna ett enda lås?", "Det låter fint när man trycker på nycklarna.", "Ett piano", "Pianots tangenter kallas också nycklar på många språk."], ["g", "Vad blir blötare ju mer det torkar?", "Du använder den efter duschen.", "En handduk", "Ju mer handduken torkar dig, desto blötare blir den."], ["g", "Vad har ett öga men kan inte se?", "Den används när man syr.", "En nål", "Hålet i nålen kallas nålsöga."], ["g", "Vad går upp men aldrig ner?", "Den ändras på din födelsedag.", "Din ålder", "Man blir bara äldre, aldrig yngre."], ["g", "Ju mer du tar, desto mer lämnar du efter dig. Vad är det?", "Tänk på när du går i snö.", "Fotsteg", "Varje steg du tar lämnar ett spår efter sig."], ["g", "Vad har fyra ben men kan inte gå?", "Du sitter kanske vid en just nu.", "Ett bord (eller en stol)", "Möbler har ben men står still."], ["g", "Vad kan man fånga men aldrig kasta?", "Atjoo!", "En förkylning", "Man säger att man fångar en förkylning."], ["g", "Vad har en hals men inget huvud?", "Man kan dricka ur den.", "En flaska", "Den smala delen upptill kallas flaskhals."], ["g", "Vad går runt hela trädgården utan att röra sig?", "Det håller kanske hunden kvar på tomten.", "Ett staket", "Staketet omger trädgården men står still."], ["g", "Vad har tänder men kan aldrig bita?", "Du använder den på morgonen i håret.", "En kam", "Kammens taggar kallas tänder."], ["g", "Vad blir större ju mer man tar bort från det?", "Tänk på en spade i sanden.", "Ett hål", "Ju mer jord du gräver bort, desto större blir hålet."], ["g", "Vad tillhör dig men används mest av andra?", "Andra säger det när de vill prata med dig.", "Ditt namn", "Andra säger ditt namn mycket oftare än du själv."], ["g", "Vilket ord stavas alltid fel i en ordbok?", "Läs frågan väldigt noga.", "Ordet ”fel”", "Ordet fel stavas f-e-l. Det står alltså alltid ”fel” i ordboken."], ["g", "Vad är alltid framför dig men går aldrig att se?", "Det har inte hänt än.", "Framtiden", "Framtiden ligger alltid framför oss, men ingen kan se den."], ["k", "En tupp värper ett ägg uppe på taknocken. Åt vilket håll rullar ägget?", "Vem är det som värper ägg?", "Inget håll", "Tuppar värper inte ägg. Det är hönor som gör det."], ["k", "Hur många av årets månader har 28 dagar?", "Det står inte ”bara 28 dagar”.", "Alla tolv", "Alla månader har minst 28 dagar."], ["k", "Ett flygplan nödlandar precis på gränsen mellan Sverige och Norge. Var begraver man de överlevande?", "Vad betyder ordet överlevande?", "Ingenstans", "Överlevande lever. Dem begraver man inte!"], ["k", "Annas mamma har tre barn: Ajja, Bajja och …?", "Vems mamma pratar vi om?", "Anna", "Det är Annas mamma, så det tredje barnet är Anna."], ["k", "Vad väger mest: ett kilo fjädrar eller ett kilo sten?", "Läs vikten en gång till.", "Lika mycket", "Ett kilo är ett kilo. Fjädrarna tar bara större plats."], ["k", "Du springer ett lopp och går förbi den som ligger tvåa. Vilken plats har du nu?", "Vems plats tar du?", "Tvåa", "Du tar tvåans plats. För att bli etta måste du gå förbi ettan."], ["k", "Ett eltåg kör norrut och vinden blåser söderut. Åt vilket håll blåser röken?", "Vad drivs tåget med?", "Det blir ingen rök", "Ett eltåg går på el och släpper inte ut någon rök."], ["k", "Vad kan du hålla i din högra hand men aldrig i din vänstra hand?", "Det sitter på din kropp.", "Din vänstra armbåge", "Prova! Den högra handen når vänster armbåge, men den vänstra handen kan inte hålla sin egen armbåge."], ["k", "En bonde har 15 får. Alla utom 8 dör. Hur många får har han kvar?", "Läs ”alla utom 8” noga.", "8 får", "Alla utom 8 dör, så 8 lever."], ["k", "En mamma har fyra döttrar. Varje dotter har en bror. Hur många barn har mamman?", "Behöver varje dotter en egen bror?", "5 barn", "Alla fyra döttrar har samma bror. 4 döttrar + 1 son = 5."], ["k", "Två pappor och två söner fiskar. Alla fångar en fisk var, men de får bara tre fiskar totalt. Hur går det ihop?", "Kan man vara både pappa och son samtidigt?", "De är tre personer", "Farfar, pappa och son. Pappan är både pappa och son."], ["t", "2, 4, 8, 16, …\nVilket tal kommer sedan?", "Jämför varje tal med talet före.", "32", "Talet fördubblas varje gång: 16 + 16 = 32."], ["t", "1, 1, 2, 3, 5, 8, …\nVilket tal kommer sedan?", "Titta på de två talen före.", "13", "Varje tal är summan av de två före: 5 + 8 = 13."], ["t", "3, 6, 10, 15, 21, …\nVilket tal kommer sedan?", "Hur mycket ökar det mellan talen?", "28", "Ökningen blir 1 större varje gång: +3, +4, +5, +6, +7. 21 + 7 = 28."], ["t", "Lisa är 10 år och hennes lillebror är 5 år. Hur gammal är brodern när Lisa fyller 20?", "Hur många år skiljer det mellan dem?", "15 år", "De skiljer alltid 5 år. 20 − 5 = 15."], ["t", "Det tar 1 minut att såga en stock i två delar. Hur lång tid tar det att såga den i fyra delar?", "Hur många gånger måste du såga?", "3 minuter", "För fyra delar behövs tre sågsnitt, och varje snitt tar en minut."], ["t", "Hur många hjul finns det på 3 cyklar och 2 bilar?", "Räkna cyklarna och bilarna för sig.", "14 hjul", "3 × 2 = 6 och 2 × 4 = 8. 6 + 8 = 14."], ["t", "En snigel sitter längst ner i en 10 meter djup brunn. Varje dag klättrar den 3 meter upp, och varje natt glider den 2 meter ner. Hur många dagar tar det innan den kommer upp?", "Hur högt har den kommit efter 7 dagar och nätter?", "8 dagar", "Varje dygn kommer den 1 meter. Efter 7 dygn är den på 7 meter. Dag 8 klättrar den 3 meter och är uppe."], ["t", "Tänk på ett tal. Gångra det med 2. Lägg till 10. Dela med 2. Dra bort talet du tänkte på. Vilket tal fick du?", "Prova med olika tal. Vad händer?", "5", "Det blir alltid 5. Du delar de 10 du lade till med 2, och ditt eget tal tar du bort."], ["t", "Om 5 katter fångar 5 möss på 5 minuter, hur många katter behövs för att fånga 100 möss på 100 minuter?", "Hur många möss fångar en katt på 5 minuter?", "5 katter", "Varje katt fångar 1 mus på 5 minuter, alltså 20 möss på 100 minuter. 5 katter × 20 = 100 möss."], ["t", "En penna och ett suddgummi kostar 11 kr tillsammans. Pennan kostar 10 kr mer än suddgummit. Vad kostar suddgummit?", "Svaret är inte 1 kr. Prova!", "50 öre", "Suddgummit kostar 0,50 kr och pennan 10,50 kr. Tillsammans blir det 11 kr, och skillnaden är 10 kr."], ["l", "Leo är längre än Maja. Maja är längre än Noah. Vem är kortast?", "Rita en linje från längst till kortast.", "Noah", "Ordningen är Leo, Maja, Noah."], ["l", "Ali, Bea och Cleo har var sitt djur: en hund, en katt och en fisk.\nAli är allergisk mot djur med päls.\nBea har ingen hund.\nVem har vilket djur?", "Vilket djur har ingen päls?", "Ali har fisken, Bea katten och Cleo hunden", "Ali kan bara ha fisken. Bea har ingen hund, så hon har katten. Kvar blir hunden till Cleo."], ["l", "Fyra barn står i kö: Emma, Olle, Sara och Wilma.\nEmma står först.\nOlle står sist.\nSara står framför Wilma.\nI vilken ordning står de?", "Placera ut Emma och Olle först.", "Emma, Sara, Wilma, Olle", "Emma först och Olle sist. Sara ska stå före Wilma."], ["l", "I en mörk låda ligger massor av röda och blå strumpor. Hur många strumpor måste du ta upp, utan att titta, för att säkert få två av samma färg?", "Det finns bara två färger.", "3 strumpor", "De två första kan ha olika färg. Den tredje måste bli samma färg som en av dem."], ["l", "Om det var måndag i förrgår, vilken dag är det i övermorgon?", "Räkna fram dag för dag.", "Fredag", "Förrgår måndag, i går tisdag, i dag onsdag, i morgon torsdag, i övermorgon fredag."], ["l", "En bonde ska ta en varg, en get och ett kålhuvud över en flod. Båten rymmer bara bonden och en sak till. Lämnas de ensamma äter vargen upp geten, och geten äter upp kålen. Hur gör han?", "Det är tillåtet att ta med något tillbaka.", "Geten över, vargen över, geten tillbaka, kålen över, geten över", "Han tar geten över först. Sedan tar han vargen över och tar med sig geten tillbaka. Han lämnar geten och tar kålen över. Sist hämtar han geten."], ["l", "Tre lådor har fel etiketter: ”Äpplen”, ”Päron” och ”Blandat”. Alla etiketter sitter fel. Du får ta upp en frukt ur en låda. Vilken låda ska du välja för att kunna sätta rätt etikett på alla?", "Vilken etikett ljuger säkert om blandningen?", "Lådan som det står ”Blandat” på", "Den kan inte vara blandad. Får du ett äpple är det äppellådan. Då återstår två lådor med fel etiketter, och de går bara att byta på ett sätt."], ["l", "Pelle har fler kulor än Kim. Kim har fler kulor än Ella. Ella har fler kulor än Pelle. Kan det stämma?", "Ställ dem i ordning efter antal kulor.", "Nej", "Om Pelle har mest och Ella minst, kan Ella inte ha fler än Pelle."]];
+    function createHjarngympa(config){
+        const body = createWidget('HJÄRNGYMPA', 380, 'hg-widget', config);
+        const widget = body.parentElement.parentElement;
+        let st = { kat:'all', id:0, visad:false, ledtrad:false, losta:[] };
+        if(config && config.data && typeof config.data.id === 'number') Object.assign(st, config.data);
+        if(!Array.isArray(st.losta)) st.losta = [];
+        const persist = ()=>{ widget.dataset.hjarngympa = JSON.stringify(st); saveBoardState(); };
+        widget.dataset.hjarngympa = JSON.stringify(st);
+        const antal = k => k==='all' ? HG_BANK.length : HG_BANK.filter(p=>p[0]===k).length;
+        body.innerHTML = `
+            <div class='hover-menu skamt-top'><select class='editor-select hg-kat'>${HG_FLIKAR.map(([k,l])=>`<option value='${k}'>${l} (${antal(k)})</option>`).join('')}</select></div>
+            <div class='hg-solved'>Vi har löst <b class='hg-n'>0</b> av ${HG_BANK.length}</div>
+            <div class='skamt-kort hg-kort'>
+                <span class='hg-klar-tag'>✅ Löst!</span>
+                <div class='hg-rad'><div class='skamt-tagg hg-tagg'></div><div class='hg-pos'></div></div>
+                <div class='skamt-fraga hg-fraga'></div>
+                <div class='hg-ledtrad' style='display:none;'></div>
+                <div class='skamt-svar hg-svar' style='display:none;'></div>
+            </div>
+            <div class='skamt-knappar'>
+                <button type='button' class='btn btn-secondary hg-tips'>💡 Ledtråd</button>
+                <button type='button' class='btn btn-primary hg-visa'>🔑 Visa svar</button>
+                <button type='button' class='btn btn-secondary hg-las' title='Läs upp problemet'>🔊</button>
+            </div>
+            <div class='hg-nav'>
+                <button type='button' class='btn btn-secondary hg-forra' title='Föregående'>← Förra</button>
+                <button type='button' class='btn btn-primary hg-lost'>⭐ Vi löste den!</button>
+                <button type='button' class='btn btn-secondary hg-nasta' title='Nästa'>Nästa →</button>
+            </div>
+            <div class='hg-nav'><button type='button' class='btn btn-secondary hg-slumpa'>🎲 Slumpa</button></div>
+            <div class='hg-timer'>
+                <span>⏱️ Tänktid</span>
+                <button type='button' data-s='30'>30 s</button><button type='button' data-s='60'>1 min</button><button type='button' data-s='120'>2 min</button>
+                <div class='hg-klocka' aria-live='polite'>–</div>
+                <button type='button' class='hg-stopp'>Stopp</button>
+            </div>`;
+        const q = s=>body.querySelector(s);
+        const katSel=q('.hg-kat'), kort=q('.hg-kort'), taggEl=q('.hg-tagg'), posEl=q('.hg-pos'), fragaEl=q('.hg-fraga'), tipsEl=q('.hg-ledtrad'), svarEl=q('.hg-svar'),
+              tipsBtn=q('.hg-tips'), visaBtn=q('.hg-visa'), lasBtn=q('.hg-las'), lostBtn=q('.hg-lost'), nEl=q('.hg-n'), klocka=q('.hg-klocka');
+        const pool = ()=> HG_BANK.map((p,i)=>i).filter(i=> st.kat==='all' || HG_BANK[i][0]===st.kat);
+        function render(){
+            katSel.value = st.kat;
+            const ids = pool();
+            if(ids.indexOf(st.id) < 0) st.id = ids[0];
+            const p = HG_BANK[st.id], k = HG_KAT[p[0]];
+            taggEl.textContent = k[0]; taggEl.style.background = k[1];
+            posEl.textContent = (ids.indexOf(st.id)+1) + ' av ' + ids.length;
+            fragaEl.textContent = p[1];
+            tipsEl.textContent = '💡 ' + p[2];
+            tipsEl.style.display = st.ledtrad ? 'block' : 'none';
+            tipsBtn.textContent = st.ledtrad ? '🙈 Dölj ledtråd' : '💡 Ledtråd';
+            svarEl.innerHTML = ''; const sv=document.createElement('span'); sv.textContent = p[3]; const fk=document.createElement('span'); fk.className='hg-forkl'; fk.textContent = p[4]; svarEl.append(sv, fk);
+            svarEl.style.display = st.visad ? 'block' : 'none';
+            visaBtn.textContent = st.visad ? '🙈 Dölj svar' : '🔑 Visa svar';
+            const klar = st.losta.indexOf(st.id) > -1;
+            kort.classList.toggle('hg-klar', klar);
+            lostBtn.textContent = klar ? '↩️ Ångra löst' : '⭐ Vi löste den!';
+            nEl.textContent = st.losta.length;
+        }
+        const pop = ()=>{ fragaEl.classList.remove('skamt-pop'); void fragaEl.offsetWidth; fragaEl.classList.add('skamt-pop'); };
+        const byt = (id)=>{ try{ window.speechSynthesis && speechSynthesis.cancel(); }catch(_){} st.id = id; st.visad = false; st.ledtrad = false; stoppa(); pop(); render(); persist(); };
+        const steg = (d)=>{ const ids = pool(); const i = ids.indexOf(st.id); byt(ids[(i + d + ids.length) % ids.length]); };
+        q('.hg-forra').onclick = (e)=>{ e.stopPropagation(); steg(-1); };
+        q('.hg-nasta').onclick = (e)=>{ e.stopPropagation(); steg(1); };
+        q('.hg-slumpa').onclick = (e)=>{ e.stopPropagation(); const ids = pool(); if(ids.length < 2) return; let n; do { n = ids[Math.floor(Math.random()*ids.length)]; } while(n === st.id); byt(n); };
+        tipsBtn.onclick = (e)=>{ e.stopPropagation(); st.ledtrad = !st.ledtrad; render(); persist(); };
+        visaBtn.onclick = (e)=>{ e.stopPropagation(); st.visad = !st.visad; render(); persist(); };
+        lostBtn.onclick = (e)=>{ e.stopPropagation(); const i = st.losta.indexOf(st.id); if(i > -1) st.losta.splice(i,1); else st.losta.push(st.id); render(); persist(); };
+        katSel.onchange = ()=>{ st.kat = katSel.value; const ids = pool(); byt(ids[0]); };
+        lasBtn.onclick = (e)=>{ e.stopPropagation(); const p = HG_BANK[st.id]; if(!p || !window.speechSynthesis) return;
+            try{ speechSynthesis.cancel(); const tal=(t)=>{ const u=new SpeechSynthesisUtterance(t.replace(/[–”“…]/g,' ').replace(/\n/g,'. ')); u.lang='sv-SE'; const v=(typeof dikSwedishVoice==='function')?dikSwedishVoice():null; if(v) u.voice=v; u.rate=0.95; return u; };
+                speechSynthesis.speak(tal(p[1])); if(st.ledtrad) speechSynthesis.speak(tal('Ledtråd: '+p[2])); if(st.visad) speechSynthesis.speak(tal('Svar: '+p[3]+'. '+p[4])); }catch(_){} };
+        // Tänktid (stannar av sig själv om widgeten tas bort)
+        let tm = null, kvar = 0;
+        function stoppa(){ clearInterval(tm); tm = null; klocka.textContent = '–'; klocka.classList.remove('hg-slut'); }
+        function tick(){
+            if(!widget.isConnected){ clearInterval(tm); tm = null; return; }
+            klocka.textContent = Math.floor(kvar/60) + ':' + String(kvar%60).padStart(2,'0');
+            if(kvar <= 0){ clearInterval(tm); tm = null; klocka.textContent = 'Tiden är ute!'; klocka.classList.add('hg-slut'); }
+            kvar--;
+        }
+        q('.hg-timer').addEventListener('click', (e)=>{ const b = e.target.closest('button[data-s]'); if(!b) return; e.stopPropagation(); stoppa(); kvar = +b.dataset.s; tick(); tm = setInterval(tick, 1000); });
+        q('.hg-stopp').onclick = (e)=>{ e.stopPropagation(); stoppa(); };
+        if(!HG_BANK[st.id]) st.id = 0;
+        render();
+    }
+    window.createHjarngympa = createHjarngympa;
 
     // ============================================================
     // JULKALENDER – två kalendrar (Klädsel & Värdegrund) i varsin flik.
@@ -37470,6 +37599,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
             "createSkamt()",           // Skämt
             "createJulkalender()",     // Julkalender
             "createGator()",           // Gåtor
+            "createHjarngympa()",      // Hjärngympa
             "createWordOfTheDay()"     // Dagens ord
         ],
         'Matematik': [
