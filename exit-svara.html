@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Exit ticket – Min Tavla</title>
+<style>
+  :root { --blue:#007aff; --green:#1a7a34; --red:#c0392b; --ink:#1d1d1f; --mute:#8e8e93; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body {
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:var(--ink); background:linear-gradient(180deg,#6ec1f0 0%,#bfe6fb 55%,#86cc5a 55%,#79c24c 100%);
+    min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px 40px;
+  }
+  .card { width:100%; max-width:460px; background:#fff; border-radius:20px; box-shadow:0 12px 40px rgba(0,0,0,.18); overflow:hidden; }
+  .head { background:#ff3b30; color:#fff; padding:14px 18px; font-weight:800; letter-spacing:.5px; font-size:15px; display:flex; justify-content:space-between; align-items:center; }
+  .head small { font-weight:700; opacity:.9; letter-spacing:1px; }
+  .body { padding:22px 18px 20px; }
+  .q { font-size:21px; font-weight:800; line-height:1.35; margin:0 0 16px; text-align:center; white-space:pre-line; word-break:break-word; }
+  label { display:block; font-size:13px; font-weight:700; color:var(--mute); margin:0 0 6px; }
+  textarea, input[type=text] {
+    width:100%; font:inherit; font-size:18px; border:2px solid #d1d1d6; border-radius:14px; padding:12px 14px; outline:none; background:#fafafa;
+  }
+  textarea { min-height:130px; resize:vertical; }
+  textarea:focus, input[type=text]:focus { border-color:var(--blue); background:#fff; }
+  input.code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:800; font-size:26px; }
+  .count { text-align:right; font-size:12px; color:var(--mute); margin-top:4px; }
+  button {
+    width:100%; margin-top:14px; border:0; border-radius:14px; padding:15px; font:inherit; font-size:18px; font-weight:800;
+    background:var(--blue); color:#fff; cursor:pointer; min-height:52px;
+  }
+  button:disabled { opacity:.5; cursor:default; }
+  button.secondary { background:#e5e5ea; color:var(--ink); font-size:16px; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline:3px solid #1a73e8; outline-offset:2px; }
+  .msg { text-align:center; padding:10px 4px; }
+  .msg .big { font-size:54px; line-height:1; margin-bottom:10px; }
+  .msg h2 { margin:0 0 6px; font-size:22px; }
+  .msg p { margin:0; color:#555; font-size:16px; line-height:1.45; }
+  .err { color:var(--red); font-weight:700; font-size:14px; text-align:center; margin-top:10px; min-height:1em; }
+  .hidden { display:none !important; }
+  .foot { text-align:center; font-size:12px; color:#fff; margin-top:14px; text-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .spinner { width:34px; height:34px; border:4px solid #e5e5ea; border-top-color:var(--blue); border-radius:50%; margin:10px auto; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){ .spinner { animation-duration:3s; } }
+</style>
+</head>
+<body>
+<div style="width:100%;max-width:460px;">
+  <div class="card" role="main">
+    <div class="head"><span>📱 EXIT TICKET</span><small id="codeTag"></small></div>
+    <div class="body">
+
+      <!-- Laddar -->
+      <div id="vLoad"><div class="spinner" aria-hidden="true"></div><p class="msg" style="color:#555;">Hämtar frågan…</p></div>
+
+      <!-- Skriv in kod -->
+      <div id="vCode" class="hidden">
+        <p class="q">Skriv koden som står på tavlan</p>
+        <label for="codeInp">Kod (6 tecken)</label>
+        <input id="codeInp" class="code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+        <button id="codeBtn" type="button">Gå vidare</button>
+        <div class="err" id="codeErr" role="alert"></div>
+      </div>
+
+      <!-- Svara -->
+      <div id="vAnswer" class="hidden">
+        <p class="q" id="qText"></p>
+        <label for="ansInp">Ditt svar</label>
+        <textarea id="ansInp" maxlength="500" placeholder="Skriv här…"></textarea>
+        <div class="count"><span id="ansCount">0</span>/500</div>
+        <button id="sendBtn" type="button" disabled>Skicka svar</button>
+        <div class="err" id="sendErr" role="alert"></div>
+      </div>
+
+      <!-- Tack -->
+      <div id="vThanks" class="hidden msg">
+        <div class="big">🎉</div>
+        <h2>Tack för ditt svar!</h2>
+        <p>Ditt svar syns nu på tavlan.</p>
+        <button id="againBtn" type="button" class="secondary">Skicka ett svar till</button>
+      </div>
+
+      <!-- Stängd -->
+      <div id="vClosed" class="hidden msg">
+        <div class="big">🔒</div>
+        <h2>Frågan är stängd</h2>
+        <p>Läraren tar inte emot fler svar just nu. Om läraren öppnar igen kan du svara direkt här.</p>
+      </div>
+
+      <!-- Fel -->
+      <div id="vError" class="hidden msg">
+        <div class="big">😕</div>
+        <h2 id="errTitle">Något gick fel</h2>
+        <p id="errText"></p>
+        <button id="retryBtn" type="button" class="secondary">Försök igen</button>
+      </div>
+
+    </div>
+  </div>
+  <div class="foot">Min Tavla · Du behöver inte logga in · Skriv inte ditt efternamn eller personnummer</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  // Samma Firebase-projekt som Min Tavla (index.html)
+  const firebaseConfig = {
+    apiKey: "AIzaSyDrb-6YOpIgfRT5TYQ9w9htT5_W-DY3EsM",
+    authDomain: "min-tavla-ec027.firebaseapp.com",
+    projectId: "min-tavla-ec027",
+    storageBucket: "min-tavla-ec027.firebasestorage.app",
+    messagingSenderId: "384942566077",
+    appId: "1:384942566077:web:b2807f75002846340ae5d4"
+  };
+  const $ = id => document.getElementById(id);
+  const VIEWS = ['vLoad','vCode','vAnswer','vThanks','vClosed','vError'];
+  function show(v){ VIEWS.forEach(x => $(x).classList.toggle('hidden', x !== v)); }
+  function fail(title, text){ $('errTitle').textContent = title; $('errText').textContent = text; show('vError'); }
+
+  const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;   // samma tecken som appen använder (inga I, O, 0, 1)
+  let db = null, unsub = null, code = '', isOpen = false, sentHere = false;
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  } catch(e) {
+    fail('Kunde inte ansluta', 'Kontrollera att mobilen är ansluten till internet och försök igen.');
+    $('retryBtn').onclick = () => location.reload();
+    return;
+  }
+
+  function normalize(s){ return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+
+  function listen(c){
+    code = c; $('codeTag').textContent = 'KOD ' + c;
+    show('vLoad');
+    if (unsub) { unsub(); unsub = null; }
+    unsub = db.collection('exitTickets').doc(c).onSnapshot(snap => {
+      if (!snap.exists) {
+        if (unsub) { unsub(); unsub = null; }
+        $('codeTag').textContent = '';
+        show('vCode'); $('codeInp').value = c; $('codeErr').textContent = 'Det finns ingen fråga med koden ' + c + '. Kolla koden på tavlan.';
+        return;
+      }
+      const d = snap.data() || {};
+      isOpen = d.open === true;
+      $('qText').textContent = d.question || 'Vad tar du med dig från lektionen?';
+      if (!isOpen) { show('vClosed'); return; }
+      if (sentHere) { show('vThanks'); return; }
+      show('vAnswer'); updateCount();
+    }, err => {
+      console.warn(err);
+      fail('Kunde inte hämta frågan', 'Kontrollera internetanslutningen. Om det fortsätter: be läraren starta en ny fråga.');
+      $('retryBtn').onclick = () => listen(code);
+    });
+  }
+
+  function updateCount(){
+    const n = $('ansInp').value.length;
+    $('ansCount').textContent = n;
+    $('sendBtn').disabled = !$('ansInp').value.trim() || !isOpen;
+  }
+  $('ansInp').addEventListener('input', updateCount);
+
+  $('sendBtn').onclick = async () => {
+    const text = $('ansInp').value.trim().slice(0, 500);
+    if (!text || !isOpen) return;
+    $('sendBtn').disabled = true; $('sendBtn').textContent = 'Skickar…'; $('sendErr').textContent = '';
+    try {
+      await db.collection('exitTickets').doc(code).collection('answers').add({ text: text, ts: Date.now() });
+      $('ansInp').value = ''; sentHere = true; show('vThanks');
+    } catch(e) {
+      console.warn(e);
+      $('sendErr').textContent = (e && e.code === 'permission-denied')
+        ? 'Frågan har precis stängts, så svaret kunde inte skickas.'
+        : 'Svaret kunde inte skickas. Kontrollera internet och försök igen.';
+    }
+    $('sendBtn').textContent = 'Skicka svar'; updateCount();
+  };
+
+  $('againBtn').onclick = () => { sentHere = false; if (isOpen) { show('vAnswer'); updateCount(); $('ansInp').focus(); } else show('vClosed'); };
+
+  $('codeBtn').onclick = () => {
+    const c = normalize($('codeInp').value);
+    if (!CODE_RE.test(c)) { $('codeErr').textContent = 'Koden ska vara 6 tecken, t.ex. K7PQ3M.'; return; }
+    $('codeErr').textContent = '';
+    try { history.replaceState(null, '', '?code=' + c); } catch(e) {}
+    listen(c);
+  };
+  $('codeInp').addEventListener('input', () => { $('codeInp').value = normalize($('codeInp').value); });
+  $('codeInp').addEventListener('keydown', e => { if (e.key === 'Enter') $('codeBtn').click(); });
+
+  const start = normalize(new URLSearchParams(location.search).get('code'));
+  if (CODE_RE.test(start)) listen(start); else { show('vCode'); setTimeout(() => $('codeInp').focus(), 100); }
+})();
+</script>
+</body>
+</html>
