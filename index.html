@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-19-hjarngympa';</script>
+    <script>window.BUILD_VERSION = '2026-12-19-livesvar';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -34261,7 +34261,8 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         // EXIT-TICKET-LIVE-SVAR-SETUP.md) - inte gjort ännu, så fliken/knapparna göms tills vidare
         // för att inte visa funktioner som inte fungerar. Ta bara bort raden nedan för att slå på
         // fliken igen när hostingen är klar - all övrig kod ligger orörd och klar att användas.
-        tLive.style.display = 'none';
+        // Live-svar visas när appen är kopplad till molnet (elevsidan exit-svara.html ligger bredvid index.html).
+        if(!(typeof cloudConfigured==='function' && cloudConfigured())) tLive.style.display = 'none';
         tabsEl.appendChild(tAtk); tabsEl.appendChild(tUtv); tabsEl.appendChild(tLive);
 
         const panelUtv=document.createElement('div'); panelUtv.className='exit-panel-utv'; root.appendChild(panelUtv);
