@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-21-inloggning';</script>
+    <script>window.BUILD_VERSION = '2026-12-21-grattislat';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -37351,7 +37351,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         // inget ljud hördes. Nu används samma spelare som i Lektionsschemat (240×135 utanför skärmen),
         // och om YouTube ändå inte vill spela låten (t.ex. om ägaren stängt av inbäddning eller
         // YouTube är blockerat i skolans nätverk) spelas en inbyggd "Happy Birthday"-melodi i stället.
-        const musicBtn = createLessonYtButton('xw5TP7HpCx0', { reserv: grattisMelodi() });
+        const musicBtn = createLessonYtButton('OAiP1Y8X8lk', { reserv: grattisMelodi() }); // låt: https://youtu.be/OAiP1Y8X8lk
         musicBtn.className = 'grattis-music-btn';
         inp.insertAdjacentElement('afterend', musicBtn);
         if(config && config.data && config.data.name) inp.value = config.data.name;
