@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-19-flerafragor';</script>
+    <script>window.BUILD_VERSION = '2026-12-21-inloggning';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -156,13 +156,17 @@
                 <svg width="20" height="20" viewBox="0 0 48 48" style="background:white;border-radius:3px;padding:1px;"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
                 <span id="google-signin-btn-label">Logga in med Google</span>
             </button>
-            <div id="google-signin-alt-wrap" style="margin-top:10px;">
+            <div id="google-domain-hint" style="margin-top:10px;font-size:13.5px;color:#48484a;line-height:1.4;">Använd ditt jobbkonto som slutar på <b>@utb.linkoping.se</b></div>
+            <div id="google-signin-alt-wrap" style="margin-top:8px;">
                 <a href="#" id="google-signin-alt-link" onclick="signInWithGoogle(); return false;" style="font-size:12px;color:#8e8e93;text-decoration:underline;">Fungerar det inte? Testa en annan inloggningsmetod</a>
             </div>
-            <div id="email-auth-divider" style="display:flex;align-items:center;gap:10px;margin:22px 0 16px;color:#c7c7cc;font-size:12px;">
+            <div id="email-auth-reveal-wrap" style="margin-top:6px;">
+                <a href="#" id="email-auth-reveal" onclick="revealEmailAuth(); return false;" style="font-size:12px;color:#8e8e93;text-decoration:underline;">Logga in med e-post och lösenord</a>
+            </div>
+            <div id="email-auth-divider" style="display:none;align-items:center;gap:10px;margin:22px 0 16px;color:#c7c7cc;font-size:12px;">
                 <div style="flex:1;height:1px;background:#e5e5ea;"></div>eller<div style="flex:1;height:1px;background:#e5e5ea;"></div>
             </div>
-            <div id="email-auth-form">
+            <div id="email-auth-form" style="display:none;">
                 <div id="email-auth-domain-hint" style="font-size:12px;color:#8e8e93;margin-bottom:8px;">Endast för konton med e-postadress som slutar på <b>@utb.linkoping.se</b></div>
                 <input type="email" id="email-auth-email" class="login-input" placeholder="namn@utb.linkoping.se" autocomplete="email">
                 <input type="password" id="email-auth-password" class="login-input" placeholder="Lösenord" autocomplete="current-password">
@@ -5337,6 +5341,8 @@
             if (!ALLOWED_EMAIL_DOMAINS.length){ if(hint) hint.style.display = 'none'; return; }
             const list = ALLOWED_EMAIL_DOMAINS.map(d => '@' + d).join(', ');
             if (hint) hint.innerHTML = 'Endast för konton med e-postadress som slutar på <b>' + list + '</b>';
+            const gHint = document.getElementById('google-domain-hint');
+            if (gHint) gHint.innerHTML = 'Använd ditt jobbkonto som slutar på <b>' + list.replace(/, ([^,]*)$/, ' eller $1') + '</b>';
             if (emailInp) emailInp.placeholder = 'namn' + '@' + ALLOWED_EMAIL_DOMAINS[0];
         } catch(_){}
     })();
@@ -5420,6 +5426,16 @@
     // ---- E-POST + LÖSENORD (enklaste vägen in för nya användare - ingen omdirigering/popup alls) ----
     // OBS: kräver att "Email/Password" är aktiverat under Firebase-konsolen -> Authentication ->
     // Sign-in method. Annars misslyckas det med felkoden auth/operation-not-allowed (visas nedan).
+    // E-post/lösenord är en reservväg (för den som redan har ett lösenordskonto eller om
+    // Google-inloggningen blockeras). Den visas först när man klickar på länken.
+    function revealEmailAuth(){
+        const w = document.getElementById('email-auth-reveal-wrap'), d = document.getElementById('email-auth-divider'), f = document.getElementById('email-auth-form');
+        if (w) w.style.display = 'none';
+        if (d) d.style.display = 'flex';
+        if (f) f.style.display = 'block';
+        const e = document.getElementById('email-auth-email'); if (e) setTimeout(() => e.focus(), 50);
+    }
+    window.revealEmailAuth = revealEmailAuth;
     let _emailAuthMode = 'login'; // 'login' eller 'signup'
     function toggleEmailAuthMode(){
         _emailAuthMode = (_emailAuthMode === 'login') ? 'signup' : 'login';
