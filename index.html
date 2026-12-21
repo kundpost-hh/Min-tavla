@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-21-grattislat';</script>
+    <script>window.BUILD_VERSION = '2026-12-21-startuppgift';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -957,6 +957,7 @@
     .wiki-src a { color:inherit; text-decoration:underline; }
     .wiki-src-inline { font-size:11px; color:#8e8e93; text-decoration:underline; }
     .gotd-loading{ color:#8e8e93; font-style:italic; font-size:13px; }
+    .gotd-emoji { font-size:84px; line-height:1.15; text-align:center; padding:4px 0; }
     .gotd-tom{ color:#8e8e93; font-style:italic; font-size:13px; }
     .gotd-reveal-all{ width:100%; }
     /* BEGREPPSKORT */
@@ -8204,49 +8205,127 @@
         'dialog': { forklaring:'Ett samtal mellan två eller flera personer i en text.', synonym:'samtal', bild:false },
         'genre': { forklaring:'En typ eller kategori av text, t.ex. deckare eller saga.', synonym:'texttyp', bild:false }
     };
+    // NYTT 2026-12-21: egna exempelmeningar + en emoji för alla kända ord, plus ord från exempellistorna.
+    (function(){
+        const EXTRA = {"val": {"emoji": "🐋", "exempel": "Vi såg en val spruta vatten ur huvudet när vi åkte båt på havet."}, "art": {"emoji": "🦋", "exempel": "Det finns tusentals olika arter av fjärilar i världen."}, "cell": {"emoji": "🔬", "exempel": "I mikroskopet kunde vi se cellerna i ett tunt lökskal."}, "organ": {"emoji": "🫀", "exempel": "Hjärtat är ett organ som pumpar blod runt i kroppen."}, "krona": {"emoji": "🪙", "exempel": "Glassen kostade tjugofem kronor."}, "stam": {"emoji": "🌳", "exempel": "Ekens stam var så tjock att tre barn behövde hålla varandra i händerna runt den."}, "blad": {"emoji": "🍃", "exempel": "På hösten blir bladen på träden gula och röda."}, "get": {"emoji": "🐐", "exempel": "Geten på bondgården klättrade upp på en stor sten."}, "ryggrad": {"emoji": "🦴", "exempel": "Fiskar, fåglar och människor har alla en ryggrad."}, "rovdjur": {"emoji": "🐺", "exempel": "Vargen är ett rovdjur som jagar älg och rådjur."}, "ekosystem": {"emoji": "🌲", "exempel": "Skogen är ett ekosystem där träd, svampar, insekter och fåglar behöver varandra."}, "fotosyntes": {"emoji": "🌱", "exempel": "Tack vare fotosyntesen kan träden göra syre som vi andas."}, "kontinent": {"emoji": "🌍", "exempel": "Sverige ligger på kontinenten Europa."}, "huvudstad": {"emoji": "🏛️", "exempel": "Oslo är Norges huvudstad."}, "klimat": {"emoji": "🌡️", "exempel": "I Spanien är klimatet varmare än i Sverige."}, "öken": {"emoji": "🏜️", "exempel": "Sahara är världens största varma öken."}, "halvö": {"emoji": "🗺️", "exempel": "Sverige och Norge ligger på Skandinaviska halvön."}, "area": {"emoji": "📐", "exempel": "Klassrummets area är 60 kvadratmeter."}, "omkrets": {"emoji": "⭕", "exempel": "Vi mätte omkretsen runt fotbollsplanen genom att gå runt den."}, "bråk": {"emoji": "🍕", "exempel": "Om du äter två av pizzans åtta bitar har du ätit två åttondelar – ett bråk."}, "vinkel": {"emoji": "📐", "exempel": "Hörnet på ett papper är en rät vinkel på 90 grader."}, "substantiv": {"emoji": "📦", "exempel": "Bord, hund och Linköping är substantiv."}, "adjektiv": {"emoji": "🎨", "exempel": "I meningen \"Den lilla katten är grå\" är lilla och grå adjektiv."}, "verb": {"emoji": "🏃", "exempel": "Springa, äta och skriva är verb."}, "metafor": {"emoji": "💭", "exempel": "\"Hon är en stjärna på fotboll\" är en metafor – hon är ju ingen riktig stjärna."}, "demokrati": {"emoji": "🗳️", "exempel": "I en demokrati får alla vuxna rösta i valet."}, "monarki": {"emoji": "👑", "exempel": "Sverige är en monarki med en kung som statschef."}, "industrialisering": {"emoji": "🏭", "exempel": "Under industrialiseringen flyttade många från landet för att jobba i fabriker i städerna."}, "arv": {"emoji": "🧬", "exempel": "Att Ali har samma lockiga hår som sin pappa beror på arv."}, "ljus": {"emoji": "💡", "exempel": "Växter behöver ljus för att kunna växa."}, "växtätare": {"emoji": "🐄", "exempel": "Kon är en växtätare som äter gräs hela dagen."}, "allätare": {"emoji": "🐻", "exempel": "Björnen är en allätare som äter både bär och fisk."}, "näringskedja": {"emoji": "🔗", "exempel": "Gräs → hare → räv är ett exempel på en näringskedja."}, "klorofyll": {"emoji": "🍀", "exempel": "Det är klorofyllet som gör att löven är gröna."}, "pollinering": {"emoji": "🐝", "exempel": "När biet flyger från blomma till blomma hjälper det till med pollineringen."}, "bakterie": {"emoji": "🦠", "exempel": "Vi tvättar händerna för att få bort bakterier."}, "virus": {"emoji": "🤧", "exempel": "Förkylning orsakas av ett virus."}, "skelett": {"emoji": "💀", "exempel": "Människans skelett består av drygt 200 ben."}, "muskel": {"emoji": "💪", "exempel": "När du böjer armen arbetar muskeln på överarmen."}, "syre": {"emoji": "🫁", "exempel": "Fiskar tar upp syre från vattnet med sina gälar."}, "koldioxid": {"emoji": "🌫️", "exempel": "Bilar som kör på bensin släpper ut koldioxid."}, "matspjälkning": {"emoji": "🍽️", "exempel": "Matspjälkningen börjar redan i munnen när du tuggar."}, "blodomlopp": {"emoji": "🩸", "exempel": "Hjärtat pumpar blodet runt i blodomloppet."}, "nervsystem": {"emoji": "🧠", "exempel": "Nervsystemet skickar en signal till hjärnan när du bränner dig."}, "larv": {"emoji": "🐛", "exempel": "Larven åt upp nästan alla blad innan den blev en fjäril."}, "evolution": {"emoji": "🦕", "exempel": "Genom evolutionen har fåglar utvecklats från dinosaurier."}, "population": {"emoji": "🦌", "exempel": "Populationen av rådjur i skogen har ökat i år."}, "symbios": {"emoji": "🤝", "exempel": "Clownfisken och havsanemonen lever i symbios och skyddar varandra."}, "parasit": {"emoji": "🪲", "exempel": "Fästingen är en parasit som suger blod från djur och människor."}, "nedbrytare": {"emoji": "🍄", "exempel": "Svampar och maskar är nedbrytare som gör om döda löv till jord."}, "ryggradsdjur": {"emoji": "🐟", "exempel": "Fiskar, grodor, ormar, fåglar och däggdjur är ryggradsdjur."}, "kraft": {"emoji": "🏋️", "exempel": "Du använder kraft när du sparkar till en boll."}, "energi": {"emoji": "⚡", "exempel": "Maten ger kroppen energi så att vi orkar springa."}, "friktion": {"emoji": "🛷", "exempel": "Det är mindre friktion på is, därför är det halt."}, "tyngdkraft": {"emoji": "🍎", "exempel": "Äpplet faller till marken på grund av tyngdkraften."}, "elektricitet": {"emoji": "🔌", "exempel": "Datorn behöver elektricitet för att fungera."}, "magnet": {"emoji": "🧲", "exempel": "Magneten fastnar på kylskåpsdörren."}, "krets": {"emoji": "🔋", "exempel": "Lampan lyser först när kretsen är sluten."}, "reflektion": {"emoji": "🪞", "exempel": "När du tittar i en spegel ser du din reflektion."}, "temperatur": {"emoji": "🌡️", "exempel": "I dag är temperaturen fem grader varmt."}, "densitet": {"emoji": "🧊", "exempel": "Is har lägre densitet än vatten, därför flyter isen."}, "hastighet": {"emoji": "🚗", "exempel": "Bilen körde i en hastighet av 50 km/h."}, "acceleration": {"emoji": "🚀", "exempel": "Raketen får en enorm acceleration när den skjuts upp."}, "massa": {"emoji": "⚖️", "exempel": "Påsen med mjöl har massan två kilogram."}, "atom": {"emoji": "⚛️", "exempel": "Allt omkring oss är uppbyggt av små atomer."}, "ljudvåg": {"emoji": "🔊", "exempel": "När du slår på en trumma sprids ljudvågor genom luften."}, "grundämne": {"emoji": "🧪", "exempel": "Guld och syre är två grundämnen."}, "förening": {"emoji": "💧", "exempel": "Vatten är en förening av väte och syre."}, "molekyl": {"emoji": "🔵", "exempel": "En vattenmolekyl består av två väteatomer och en syreatom."}, "syra": {"emoji": "🍋", "exempel": "Citronsaft innehåller en syra som gör att den smakar surt."}, "lösning": {"emoji": "🥤", "exempel": "När du rör ut socker i vatten blir det en lösning."}, "kristall": {"emoji": "💎", "exempel": "Snöflingor är små kristaller av is."}, "reaktion": {"emoji": "🔥", "exempel": "När ved brinner sker en kemisk reaktion."}, "smältpunkt": {"emoji": "🧈", "exempel": "Isens smältpunkt är noll grader."}, "kokpunkt": {"emoji": "♨️", "exempel": "Vatten har kokpunkten 100 grader."}, "konstruktion": {"emoji": "🌉", "exempel": "Bron är en stark konstruktion av stål och betong."}, "mekanism": {"emoji": "⚙️", "exempel": "Klockans mekanism får visarna att gå runt."}, "kugghjul": {"emoji": "⚙️", "exempel": "På cykeln driver kugghjulen kedjan runt."}, "hävstång": {"emoji": "🪚", "exempel": "En gungbräda fungerar som en hävstång."}, "kretskort": {"emoji": "💾", "exempel": "Inuti mobilen finns ett kretskort med massor av små delar."}, "uppfinning": {"emoji": "💡", "exempel": "Glödlampan var en viktig uppfinning."}, "robot": {"emoji": "🤖", "exempel": "Roboten i fabriken skruvar ihop bilar."}, "program": {"emoji": "💻", "exempel": "Vi skrev ett program som fick figuren att gå på skärmen."}, "decimal": {"emoji": "🔢", "exempel": "I talet 3,5 är femman en decimal."}, "primtal": {"emoji": "7️⃣", "exempel": "Talet 7 är ett primtal, för det kan bara delas med 1 och 7."}, "multiplikation": {"emoji": "✖️", "exempel": "4 · 3 = 12 är en multiplikation."}, "division": {"emoji": "➗", "exempel": "När 12 kakor delas lika på 4 barn är det en division: 12 / 4 = 3."}, "ekvation": {"emoji": "🟰", "exempel": "I ekvationen x + 5 = 8 är x lika med 3."}, "koordinat": {"emoji": "📍", "exempel": "Punkten har koordinaterna (3, 2) i koordinatsystemet."}, "medelvärde": {"emoji": "📊", "exempel": "Medelvärdet av 2, 4 och 6 är 4."}, "sannolikhet": {"emoji": "🎲", "exempel": "Sannolikheten att få en sexa med en tärning är en på sex."}, "procent": {"emoji": "💯", "exempel": "Om tröjan är 50 procent billigare kostar den hälften."}, "volym": {"emoji": "🧃", "exempel": "Mjölkpaketets volym är en liter."}, "symmetri": {"emoji": "🦋", "exempel": "Fjärilens vingar visar symmetri – båda sidorna ser likadana ut."}, "polygon": {"emoji": "🔷", "exempel": "En sexhörning är en polygon med sex sidor."}, "tallinje": {"emoji": "📏", "exempel": "På tallinjen ligger 5 till höger om 2."}, "negativa tal": {"emoji": "❄️", "exempel": "När det är minus tio grader ute är temperaturen ett negativt tal."}, "adverb": {"emoji": "🐢", "exempel": "I meningen \"Hon springer snabbt\" är snabbt ett adverb."}, "pronomen": {"emoji": "👉", "exempel": "Han, hon och vi är pronomen."}, "preposition": {"emoji": "📦", "exempel": "I meningen \"Katten sitter under bordet\" är under en preposition."}, "konjunktion": {"emoji": "🔗", "exempel": "I meningen \"Jag vill ha glass och tårta\" är och en konjunktion."}, "huvudsats": {"emoji": "📝", "exempel": "\"Jag går hem\" är en huvudsats som kan stå ensam."}, "bisats": {"emoji": "📝", "exempel": "I meningen \"Jag går hem när det regnar\" är \"när det regnar\" en bisats."}, "subjekt": {"emoji": "🙋", "exempel": "I meningen \"Hunden skäller\" är hunden subjekt."}, "predikat": {"emoji": "🏃", "exempel": "I meningen \"Hunden skäller\" är skäller predikat."}, "stavelse": {"emoji": "👏", "exempel": "Ordet ba-na-na har tre stavelser."}, "rim": {"emoji": "🎵", "exempel": "Katt och hatt är ett rim."}, "novell": {"emoji": "📖", "exempel": "Vi läste en kort novell om en pojke som hittar en hemlig dörr."}, "liknelse": {"emoji": "🌟", "exempel": "\"Han är stark som en björn\" är en liknelse."}, "dialog": {"emoji": "💬", "exempel": "I serien pratar figurerna med varandra i en dialog."}, "genre": {"emoji": "📚", "exempel": "Fantasy är min favoritgenre när jag läser böcker."}};
+        const NYA = {"rörelse": {"forklaring": "När något flyttar sig från en plats till en annan.", "exempel": "Bollens rörelse stannade när den träffade väggen.", "emoji": "🏃", "motsats": "stillhet", "bild": false}, "hund": {"forklaring": "Ett tamdjur som ofta är människans bästa vän och kan skälla.", "exempel": "Hunden viftade på svansen när vi kom hem.", "emoji": "🐕", "synonym": "vovve", "bild": "Hund"}, "katt": {"forklaring": "Ett mjukt tamdjur med morrhår som jamar och spinner.", "exempel": "Katten låg och spann i soffan.", "emoji": "🐈", "synonym": "kisse", "bild": "Tamkatt"}, "häst": {"forklaring": "Ett stort djur med man och svans som man kan rida på.", "exempel": "Hästen galopperade över hagen.", "emoji": "🐎", "synonym": "springare", "bild": "Häst"}, "elefant": {"forklaring": "Världens största landdjur, med snabel och stora öron.", "exempel": "Elefanten sprutade vatten med snabeln.", "emoji": "🐘", "bild": "Elefanter"}, "giraff": {"forklaring": "Ett djur från Afrika med väldigt lång hals och prickig päls.", "exempel": "Giraffen åt löv högst upp i trädet.", "emoji": "🦒", "bild": "Giraff"}, "lejon": {"forklaring": "Ett stort kattdjur från Afrika. Hanen har en stor man.", "exempel": "Lejonet vilade i skuggan efter jakten.", "emoji": "🦁", "synonym": "djurens kung", "bild": "Lejon"}, "pingvin": {"forklaring": "En fågel som inte kan flyga men är mycket bra på att simma.", "exempel": "Pingvinen gled på magen ner i det kalla vattnet.", "emoji": "🐧", "bild": "Pingviner"}, "fjäril": {"forklaring": "En insekt med fyra färgglada vingar som började som larv.", "exempel": "En gul fjäril satte sig på blomman.", "emoji": "🦋", "bild": "Fjärilar"}, "igelkott": {"forklaring": "Ett litet djur med taggar på ryggen som rullar ihop sig när det blir rädd.", "exempel": "Igelkotten rullade ihop sig till en taggig boll.", "emoji": "🦔", "bild": "Igelkott"}, "delfin": {"forklaring": "Ett smart däggdjur som lever i havet och andas genom ett hål på huvudet.", "exempel": "Delfinerna hoppade bredvid båten.", "emoji": "🐬", "bild": "Delfiner"}, "äpple": {"forklaring": "En rund frukt som växer på träd och kan vara röd, grön eller gul.", "exempel": "Jag tog ett äpple i matsäcken.", "emoji": "🍎", "bild": "Äpple"}, "banan": {"forklaring": "En lång, gul och böjd frukt som man skalar.", "exempel": "Apan skalade en banan.", "emoji": "🍌", "bild": "Banan"}, "apelsin": {"forklaring": "En rund, orange citrusfrukt med saftiga klyftor.", "exempel": "Vi delade en apelsin i klyftor.", "emoji": "🍊", "bild": "Apelsin"}, "jordgubbe": {"forklaring": "Ett rött, sött bär med små frön på utsidan.", "exempel": "På midsommar åt vi jordgubbar med grädde.", "emoji": "🍓", "bild": "Jordgubbe"}, "morot": {"forklaring": "En lång, orange rotfrukt som växer i jorden.", "exempel": "Kaninen knaprade på en morot.", "emoji": "🥕", "bild": "Morot"}, "gurka": {"forklaring": "En lång, grön grönsak som är krispig och vattnig.", "exempel": "Pappa skivade gurka till smörgåsen.", "emoji": "🥒", "bild": "Gurka"}, "tomat": {"forklaring": "En röd och saftig frukt som vi ofta äter som grönsak.", "exempel": "Vi odlade tomater i växthuset.", "emoji": "🍅", "bild": "Tomat"}, "potatis": {"forklaring": "En knöl som växer under jorden och som vi kokar, steker eller mosar.", "exempel": "Till middag åt vi köttbullar och potatis.", "emoji": "🥔", "synonym": "pära", "bild": "Potatis"}, "päron": {"forklaring": "En söt frukt som är smal upptill och bred nedtill.", "exempel": "Päronet var så moget att saften rann.", "emoji": "🍐", "bild": "Päron"}, "vindruvor": {"forklaring": "Små runda bär som växer i klasar, gröna eller blå.", "exempel": "Vi åt vindruvor på utflykten.", "emoji": "🍇", "synonym": "druvor", "bild": "Vindruva"}, "måndag": {"forklaring": "Veckans första dag, som kommer efter söndag.", "exempel": "På måndag har vi idrott.", "emoji": "📅", "bild": false}, "tisdag": {"forklaring": "Veckans andra dag, mellan måndag och onsdag.", "exempel": "På tisdag går vi till biblioteket.", "emoji": "📅", "bild": false}, "onsdag": {"forklaring": "Veckans tredje dag, mitt i veckan.", "exempel": "På onsdag har vi slöjd.", "emoji": "📅", "synonym": "lillördag", "bild": false}, "torsdag": {"forklaring": "Veckans fjärde dag, mellan onsdag och fredag.", "exempel": "På torsdag äter vi ärtsoppa i matsalen.", "emoji": "📅", "bild": false}, "fredag": {"forklaring": "Veckans femte dag och sista skoldagen innan helgen.", "exempel": "På fredag har vi fredagsmys.", "emoji": "🎉", "bild": false}, "lördag": {"forklaring": "Veckans sjätte dag, första dagen på helgen.", "exempel": "På lördag ska jag på kalas.", "emoji": "🛝", "bild": false}, "söndag": {"forklaring": "Veckans sista dag, andra dagen på helgen.", "exempel": "På söndag åker vi till mormor.", "emoji": "☀️", "bild": false}, "röd": {"forklaring": "En färg som blod, jordgubbar och brandbilar har.", "exempel": "Hon hade en röd jacka.", "emoji": "🟥", "bild": false}, "blå": {"forklaring": "En färg som himlen och havet har en solig dag.", "exempel": "Himlen var helt blå i dag.", "emoji": "🟦", "bild": false}, "gul": {"forklaring": "En färg som solen, citroner och bananer har.", "exempel": "Den gula bilen syntes på långt håll.", "emoji": "🟨", "bild": false}, "grön": {"forklaring": "En färg som gräs och löv har på sommaren.", "exempel": "Gräset är grönt efter regnet.", "emoji": "🟩", "bild": false}, "orange": {"forklaring": "En färg mellan rött och gult, som en apelsin.", "exempel": "Pumpan var stor och orange.", "emoji": "🟧", "bild": false}, "lila": {"forklaring": "En färg som blir när man blandar rött och blått.", "exempel": "Syrenerna blommar i lila.", "emoji": "🟪", "synonym": "violett", "bild": false}, "rosa": {"forklaring": "En ljus färg som blir när man blandar rött och vitt.", "exempel": "Grisen var rosa och lerig.", "emoji": "🩷", "bild": false}, "brun": {"forklaring": "En färg som choklad, jord och bark har.", "exempel": "Björnen hade tjock brun päls.", "emoji": "🟫", "bild": false}, "svart": {"forklaring": "Den mörkaste färgen, som natten utan stjärnor.", "exempel": "Katten var helt svart.", "emoji": "⬛", "motsats": "vit", "bild": false}, "vit": {"forklaring": "Den ljusaste färgen, som snö och mjölk.", "exempel": "Marken blev vit av snön.", "emoji": "⬜", "motsats": "svart", "bild": false}, "stockholm": {"forklaring": "Sveriges huvudstad och största stad, byggd på många öar.", "exempel": "Vi åkte till Stockholm och besökte Skansen.", "emoji": "🏙️", "bild": "Stockholm"}, "göteborg": {"forklaring": "Sveriges näst största stad, med en stor hamn på västkusten.", "exempel": "I Göteborg finns nöjesparken Liseberg.", "emoji": "⚓", "bild": "Göteborg"}, "malmö": {"forklaring": "Sveriges tredje största stad, längst ner i Skåne.", "exempel": "Från Malmö kan man åka över Öresundsbron till Danmark.", "emoji": "🌉", "bild": "Malmö"}, "uppsala": {"forklaring": "En stad norr om Stockholm med Sveriges äldsta universitet.", "exempel": "Uppsala domkyrka är Nordens högsta kyrka.", "emoji": "⛪", "bild": "Uppsala"}, "linköping": {"forklaring": "En stad i Östergötland, känd för flygplanstillverkning och Gamla Linköping.", "exempel": "I Linköping kan man besöka Flygvapenmuseum.", "emoji": "✈️", "bild": "Linköping"}, "örebro": {"forklaring": "En stad mitt i Sverige med ett slott mitt i stan.", "exempel": "Örebro slott ligger på en ö i ån.", "emoji": "🏰", "bild": "Örebro"}, "västerås": {"forklaring": "En stad vid Mälaren, känd för sin gurka och sina industrier.", "exempel": "Västerås ligger vid sjön Mälaren.", "emoji": "🥒", "bild": "Västerås"}, "helsingborg": {"forklaring": "En stad i Skåne där det är som kortast över sundet till Danmark.", "exempel": "Färjan går från Helsingborg till Helsingör på 20 minuter.", "emoji": "⛴️", "bild": "Helsingborg"}};
+        Object.keys(EXTRA).forEach(k=>{ const o=GOTD_KANDA_ORD[k]; if(!o) return; if(!o.exempel) o.exempel=EXTRA[k].exempel; if(!o.emoji) o.emoji=EXTRA[k].emoji; });
+        Object.keys(NYA).forEach(k=>{ if(!GOTD_KANDA_ORD[k]) GOTD_KANDA_ORD[k]=NYA[k]; });
+    })();
+    // Bild via Wikipedias sökning (artikelns huvudbild) när ordets egen sida saknar bild.
+    // Tar bara en träff vars titel innehåller ordet, så att det inte blir en orelaterad bild.
+    async function gotdWikiSokBild(ord){
+        const w=(ord||'').trim(); if(!w) return null;
+        let cache={}; try{ cache=JSON.parse(localStorage.getItem('gotdBildSokV1')||'{}'); }catch(e){}
+        const key=w.toLowerCase();
+        if(cache[key]!==undefined) return cache[key]||null;
+        try{
+            const url='https://sv.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrnamespace=0&prop=pageimages&piprop=thumbnail&pithumbsize=400&gsrsearch='+encodeURIComponent(w);
+            const r=await fetch(url); if(!r.ok) return null;
+            const j=await r.json();
+            const pages=Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+            const hit=pages.find(p=>p.thumbnail && p.thumbnail.source && (p.title||'').toLowerCase().indexOf(key)>-1 && !/\.svg/i.test(p.thumbnail.source));
+            const bild = hit ? hit.thumbnail.source : '';
+            try{ cache[key]=bild; localStorage.setItem('gotdBildSokV1', JSON.stringify(cache)); }catch(e){}
+            return bild||null;
+        }catch(e){ return null; }
+    }
+    // AI-hjälp (bara om läraren har lagt in en Gemini-nyckel): fyller i det som saknas för okända ord.
+    async function gotdAiHjalp(ord){
+        const key=(typeof aiKeyGet==='function') ? aiKeyGet() : ''; if(!key) return null;
+        const w=(ord||'').trim(); if(!w) return null;
+        let cache={}; try{ cache=JSON.parse(localStorage.getItem('gotdAiCacheV1')||'{}'); }catch(e){}
+        const ck=w.toLowerCase(); if(cache[ck]) return cache[ck];
+        const prompt = 'Du hjälper en lärare i årskurs 4–6 i Sverige med widgeten "Dagens ord". Ordet är: "'+w+'".\n'
+            + 'Returnera ENDAST giltig JSON: {"forklaring":"...","exempel":"...","synonym":"...","motsats":"...","emoji":"..."}.\n'
+            + 'Regler: forklaring = en kort mening på enkel svenska som ett barn förstår. exempel = en naturlig mening (max 15 ord) där ordet används, gärna från barnens vardag eller skolan. '
+            + 'synonym = ett ord med samma betydelse, annars tom sträng. motsats = ett motsatsord, annars tom sträng. emoji = EN emoji som passar ordet. '
+            + 'Om ordet har flera betydelser, välj den som är vanligast i skolan. Om ordet är olämpligt för barn, returnera tomma strängar.';
+        const bodyObj = { contents:[{ parts:[{ text: prompt }] }], generationConfig:{ temperature:0.4, responseMimeType:'application/json' } };
+        for(const m of MT_AI_MODELS){
+            try{
+                const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(bodyObj) });
+                if(!r.ok) continue;
+                const data = await r.json();
+                let t = (((data.candidates||[])[0]||{}).content||{}).parts; t = (t && t[0] && t[0].text) || '';
+                t = t.replace(/^```(json)?/i,'').replace(/```$/,'').trim();
+                const o = JSON.parse(t);
+                const res = { forklaring:String(o.forklaring||'').slice(0,220), exempel:String(o.exempel||'').slice(0,220), synonym:String(o.synonym||'').slice(0,60), motsats:String(o.motsats||'').slice(0,60), emoji:String(o.emoji||'').slice(0,8) };
+                try{ cache[ck]=res; localStorage.setItem('gotdAiCacheV1', JSON.stringify(cache)); }catch(e){}
+                return res;
+            }catch(e){}
+        }
+        return null;
+    }
+    const gotdEmojiHtml = (e)=> `<div class='gotd-emoji' aria-hidden='true'>${gotdEsc(e)}</div>`;
+
     async function fyllGotdKort(container, word){
+        // NYTT 2026-12-21: alltid ett riktigt exempel och nästan alltid en bild.
+        // Ordning: kvalitetssäkrad lista -> Wiktionary/Wikipedia -> Wikipedias sökning -> AI (om nyckel finns) -> emoji.
         const bildBody = container.querySelector('.gotd-panel[data-kind="bild"] .gotd-panel-body');
         const exBody = container.querySelector('.gotd-panel[data-kind="exempel"] .gotd-panel-body');
         const forkBody = container.querySelector('.gotd-panel[data-kind="forklaring"] .gotd-panel-body');
         const synBody = container.querySelector('.gotd-panel[data-kind="synonym"] .gotd-panel-body');
+        const tom = (t)=> `<span class='gotd-tom'>${t}</span>`;
         const kant = GOTD_KANDA_ORD[(word||'').toLowerCase().trim()];
+        let forklaring=null, exempel=null, synonym=null, motsats=null, emoji=null, bild=null, bildKalla=null, wiki=null, ordbok=null;
         if(kant){
-            // Känt, kvalitetssäkrat ord - texten kommer ALLTID härifrån. NYTT: bilden hämtas från
-            // Wikipedia-sidan som hör till rätt betydelse (kant.bild = sidtitel, t.ex. "Valar").
-            if(forkBody) forkBody.innerHTML = gotdEsc(kant.forklaring);
-            if(exBody) exBody.innerHTML = gotdEsc(kant.exempel || ('Vi läste om ordet "'+word+'" i skolan och pratade om vad det betyder.'));
-            if(bildBody){
-                if(kant.bild===false){ bildBody.innerHTML = `<span class='gotd-tom'>Ingen bild för det här ordet.</span>`; }
-                else {
-                    bildBody.innerHTML = `<span class='gotd-loading'>Hämtar…</span>`;
-                    gotdWikipedia(kant.bild || word).then(wk=>{
-                        bildBody.innerHTML = (wk && wk.bild) ? `<img src="${wk.bild}" alt="${gotdEsc(word)}">` : `<span class='gotd-tom'>Ingen bild hittades.</span>`;
-                        if(wk && wk.bild){ const el=container.querySelector('.wiki-src'); if(el){ el.innerHTML='Bild: <a href="https://sv.wikipedia.org/wiki/'+encodeURIComponent(kant.bild||word)+'" target="_blank" rel="noopener">Wikipedia</a>'; el.style.display='block'; } }
-                        saveBoardState();
-                    });
-                }
-            }
-            if(synBody){
-                if(kant.synonym) synBody.innerHTML = gotdEsc(kant.synonym);
-                else if(kant.motsats) synBody.innerHTML = '<em>Motsatsord:</em> ' + gotdEsc(kant.motsats);
-                else synBody.innerHTML = `<span class='gotd-tom'>Ingen synonym eller motsats hittades.</span>`;
-            }
-            saveBoardState();
-            return;
+            forklaring = kant.forklaring || null; exempel = kant.exempel || null;
+            synonym = kant.synonym || null; motsats = kant.motsats || null; emoji = kant.emoji || null;
+        } else {
+            [wiki, ordbok] = await Promise.all([gotdWikipedia(word), gotdOrdbok(word)]);
+            forklaring = (ordbok && ordbok.forklaring) || (wiki && wiki.forklaring) || null;
+            exempel = (ordbok && ordbok.exempel) || null;
+            synonym = (ordbok && ordbok.synonym) || null; motsats = (ordbok && ordbok.motsats) || null;
+            if(ordbok && ordbok.bild){ bild = ordbok.bild; }
+            else if(wiki && wiki.bild){ bild = wiki.bild; }
         }
-        const [wiki, ordbok] = await Promise.all([gotdWikipedia(word), gotdOrdbok(word)]);
-        // Bild: Wiktionarys egen bild först (hör till rätt betydelse), annars Wikipedias.
-        const bildSrc = (ordbok && ordbok.bild) ? ordbok.bild : ((wiki && wiki.bild) ? wiki.bild : null);
-        if(bildBody) bildBody.innerHTML = bildSrc ? `<img src="${bildSrc}" alt="${gotdEsc(word)}">` : `<span class='gotd-tom'>Ingen bild hittades.</span>`;
-        const forklaringText = (ordbok && ordbok.forklaring) ? ordbok.forklaring : ((wiki && wiki.forklaring) ? wiki.forklaring : null);
-        if(forkBody) forkBody.innerHTML = forklaringText ? gotdEsc(forklaringText) : `<span class='gotd-tom'>Ingen förklaring hittades.</span>`;
-        if(exBody) exBody.innerHTML = gotdEsc((ordbok && ordbok.exempel) ? ordbok.exempel : ('Vi läste om ordet "'+word+'" i skolan och pratade om vad det betyder.'));
+        // Text som saknas -> fråga AI (bara om läraren har en nyckel)
+        if(!kant && (!exempel || !forklaring || (!synonym && !motsats))){
+            if(exBody && !exempel) exBody.innerHTML = `<span class='gotd-loading'>Hämtar…</span>`;
+            const ai = await gotdAiHjalp(word);
+            if(ai){
+                if(!exempel && ai.exempel) exempel = ai.exempel;
+                if(!forklaring && ai.forklaring) forklaring = ai.forklaring;
+                if(!synonym && !motsats){ synonym = ai.synonym || null; motsats = ai.motsats || null; }
+                if(ai.emoji) emoji = ai.emoji;
+            }
+        }
+        if(forkBody) forkBody.innerHTML = forklaring ? gotdEsc(forklaring) : tom('Ingen förklaring hittades.');
+        if(exBody) exBody.innerHTML = exempel ? gotdEsc(exempel) : tom('Inget exempel hittades.' + ((typeof aiKeyGet==='function' && !aiKeyGet()) ? ' Tips: med en AI-nyckel (✨ i t.ex. Begreppskort) skapas exempel automatiskt.' : ''));
         if(synBody){
-            if(ordbok && ordbok.synonym){ synBody.innerHTML = gotdEsc(ordbok.synonym); }
-            else if(ordbok && ordbok.motsats){ synBody.innerHTML = '<em>Motsatsord:</em> ' + gotdEsc(ordbok.motsats); }
-            else { synBody.innerHTML = `<span class='gotd-tom'>Ingen synonym eller motsats hittades.</span>`; }
+            if(synonym) synBody.innerHTML = gotdEsc(synonym);
+            else if(motsats) synBody.innerHTML = '<em>Motsatsord:</em> ' + gotdEsc(motsats);
+            else synBody.innerHTML = tom('Ingen synonym eller motsats hittades.');
         }
-        gotdKallhanvisning(container, word, wiki, ordbok);
+        // Bild
+        if(bildBody){
+            if(kant && kant.bild===false){
+                bildBody.innerHTML = emoji ? gotdEmojiHtml(emoji) : tom('Ingen bild för det här ordet.');
+            } else {
+                if(!bild){
+                    bildBody.innerHTML = `<span class='gotd-loading'>Hämtar…</span>`;
+                    const sida = (kant && kant.bild) || word;
+                    const wk = kant ? await gotdWikipedia(sida) : null;
+                    if(wk && wk.bild){ bild = wk.bild; bildKalla = sida; }
+                    if(!bild){ const sb = await gotdWikiSokBild(word); if(sb){ bild = sb; bildKalla = word; } }
+                }
+                if(bild){
+                    bildBody.innerHTML='';
+                    const im=document.createElement('img'); im.alt=word;
+                    im.onerror=()=>{ bildBody.innerHTML = emoji ? gotdEmojiHtml(emoji) : tom('Ingen bild hittades.'); saveBoardState(); };
+                    im.src=bild; bildBody.appendChild(im);
+                }
+                else bildBody.innerHTML = emoji ? gotdEmojiHtml(emoji) : tom('Ingen bild hittades.');
+            }
+        }
+        if(kant){
+            const el=container.querySelector('.wiki-src');
+            if(el){ if(bild){ el.innerHTML='Bild: <a href="https://sv.wikipedia.org/wiki/'+encodeURIComponent(bildKalla||word)+'" target="_blank" rel="noopener">Wikipedia</a>'; el.style.display='block'; } else el.style.display='none'; }
+        } else {
+            gotdKallhanvisning(container, word, wiki, ordbok);
+            if(bildKalla && !wiki){ const el=container.querySelector('.wiki-src'); if(el){ el.innerHTML=(el.style.display==='block'?el.innerHTML+' · ':'')+'Bild: <a href="https://sv.wikipedia.org/wiki/'+encodeURIComponent(bildKalla)+'" target="_blank" rel="noopener">Wikipedia</a>'; el.style.display='block'; } }
+        }
         saveBoardState();
     }
     function createWordOfTheDay(config){
@@ -8303,7 +8382,7 @@
                 if(wordEl){
                     const word = wordEl.textContent;
                     wireGotdKort(res, word);
-                    const felGammal = /(Etymologi|Sammansättningar|Besläktade ord|Avledningar|Fraser)\s*:/.test(res.textContent||'');
+                    const felGammal = /(Etymologi|Sammansättningar|Besläktade ord|Avledningar|Fraser)\s*:|Vi läste om ordet|Ingen bild hittades|Ingen bild för det här ordet/.test(res.textContent||'');
                     if(res.querySelector('.gotd-loading') || felGammal) fyllGotdKort(res, word);
                 }
             }
@@ -18861,7 +18940,7 @@
         if(config===undefined) config=null;
         const body = createWidget('SUDOKU', 420, 'sd-widget', config);
         const widget = body.parentElement.parentElement;
-        if(!config){ widget.style.height = '620px'; }
+        if(!config){ widget.style.height = '690px'; }
         const root=document.createElement('div'); body.appendChild(root);
 
         let state = { level:'latt', puzzle:null, solution:null, entries:{}, checked:false, showSolution:false, selected:null };
@@ -18947,11 +19026,57 @@
             losBtn.onclick=()=>{ state.showSolution=!state.showSolution; persist(); render(); };
             const rensaBtn=document.createElement('button'); rensaBtn.className='kw-btn kw-btn-warn'; rensaBtn.textContent='🧹 Rensa svar';
             rensaBtn.onclick=()=>{ state.entries={}; state.checked=false; persist(); render(); };
-            btns.appendChild(nyBtn); btns.appendChild(rattaBtn); btns.appendChild(losBtn); btns.appendChild(rensaBtn);
+            const skrivBtn=document.createElement('button'); skrivBtn.className='kw-btn kw-btn-ghost'; skrivBtn.textContent='🖨️ Skriv ut';
+            skrivBtn.title='Skriv ut sudokut (bara de givna siffrorna)';
+            skrivBtn.onclick=()=>printSudoku(state.puzzle, state.solution, state.level, false);
+            const facitBtn=document.createElement('button'); facitBtn.className='kw-btn kw-btn-ghost'; facitBtn.textContent='🖨️ Facit';
+            facitBtn.title='Skriv ut lösningen till samma sudoku';
+            facitBtn.onclick=()=>printSudoku(state.puzzle, state.solution, state.level, true);
+            btns.appendChild(nyBtn); btns.appendChild(rattaBtn); btns.appendChild(losBtn); btns.appendChild(rensaBtn); btns.appendChild(skrivBtn); btns.appendChild(facitBtn);
             root.appendChild(btns);
         }
         render();
         if(!config) persist();
+    }
+
+    // ---- SUDOKU: utskrift ----
+    // Skriver ut aktuellt sudoku i stort format på ett A4. withFacit = hela lösningen (givna siffror i fetstil).
+    function printSudoku(puzzle, solution, level, withFacit){
+        if(!Array.isArray(puzzle) || puzzle.length!==81) return;
+        const nivaNamn = { latt:'Lätt', medel:'Medel', svar:'Svår' }[level] || '';
+        let cells='';
+        for(let i=0;i<81;i++){
+            const r=Math.floor(i/9), c=i%9, clue=puzzle[i]!==0;
+            const cls = 'pc' + (c===2||c===5?' br':'') + (r===2||r===5?' bb':'') + (clue?' cl':' fa');
+            const v = clue ? puzzle[i] : (withFacit && solution ? solution[i] : '');
+            cells += "<div class='"+cls+"'>"+(v||'')+"</div>";
+        }
+        const title = 'Sudoku' + (nivaNamn?' – '+nivaNamn:'') + (withFacit?' – facit':'');
+        const html="<!doctype html><html lang='sv'><head><meta charset='utf-8'><title>"+title+"</title><style>"
+            +"@page{size:A4;margin:14mm;}"
+            +"*{box-sizing:border-box;}"
+            +"html,body{height:100%;margin:0;}"
+            +"body{font-family:Arial,Helvetica,sans-serif;color:#111;display:flex;flex-direction:column;align-items:center;padding:6mm 0;}"
+            +"h1{text-align:center;font-size:26px;margin:0 0 4mm;}"
+            +".info{text-align:center;font-size:13px;color:#444;margin:0 0 10mm;}"
+            +".namn{width:165mm;display:flex;gap:10mm;font-size:14px;margin:0 0 8mm;}"
+            +".namn span{flex:1;border-bottom:1px solid #333;padding-bottom:2mm;}"
+            +".grid{display:grid;grid-template-columns:repeat(9,1fr);width:165mm;aspect-ratio:1/1;border:3px solid #111;}"
+            +".pc{border-right:1px solid #999;border-bottom:1px solid #999;display:flex;align-items:center;justify-content:center;font-size:11mm;}"
+            +".pc:nth-child(9n){border-right:none;} .pc:nth-last-child(-n+9){border-bottom:none;}"
+            +".pc.br{border-right:3px solid #111;} .pc.bb{border-bottom:3px solid #111;}"
+            +".pc.cl{font-weight:700;} .pc.fa{color:"+(withFacit?'#1d4ed8':'#111')+";font-weight:400;}"
+            +"@media print{ .grid{ page-break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact; } }"
+            +"</style></head><body>"
+            +"<h1>"+title+"</h1>"
+            +"<div class='info'>"+(withFacit?'Givna siffror i fetstil, lösningen i blått.':'Fyll i siffrorna 1–9 så att varje rad, kolumn och 3×3-ruta innehåller alla siffror en gång.')+"</div>"
+            +(withFacit?'':"<div class='namn'><span>Namn:</span><span>Klass:</span></div>")
+            +"<div class='grid'>"+cells+"</div>"
+            +"<div style='margin-top:auto;padding-top:16px;text-align:center;font-size:10px;color:#999;'><a href='https://www.min-tavla.se' style='color:#999;text-decoration:none;'>www.min-tavla.se</a></div>"
+            +"<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>";
+        const w=window.open('','sdprint'+Date.now(),'width=820,height=920');
+        if(!w){ customAlert('Tillåt popup-fönster i webbläsaren för att kunna skriva ut.','🖨️'); return; }
+        w.document.open(); w.document.write(html); w.document.close();
     }
 
     // ---- RÄKNEUTMANING ----
@@ -19630,6 +19755,285 @@
         return id;
     }
 
+    // =====================================================================
+    // STARTUPPGIFT MATEMATIK – VALBARA OMRÅDEN (NYTT 2026-12-21)
+    // Varje område ger 2 sifferuppgifter, 2 textuppgifter och 1 kluring.
+    // n = nivå: 1 = Lätt, 2 = Medel, 3 = Svår. Alla svar visar uträkningen.
+    // =====================================================================
+    const SUO_NAMN = ['Ali','Ebba','Noah','Maja','Liam','Sara','Omar','Elsa','Hugo','Leo','Nora','Amir','Alva','Isak','Wilma','Zara','Elias','Selma','Adam','Ida'];
+    const suoRi = (a,b)=> a + Math.floor(Math.random()*(b-a+1));
+    const suoVal = (arr)=> arr[Math.floor(Math.random()*arr.length)];
+    const suoNm = ()=> suoVal(SUO_NAMN);
+    const suoD = (x)=> String(Math.round(x*1000)/1000).replace('.',',');           // decimaltal med komma
+    const suoT = (h,m)=> { const t=((h*60+m)%1440+1440)%1440; return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); };
+    const suoGcd = (a,b)=>{ a=Math.abs(a); b=Math.abs(b); while(b){ const t=b; b=a%b; a=t; } return a||1; };
+    const suoLcm = (a,b)=> a*b/suoGcd(a,b);
+    const suoFmin = (min)=> min>=60 ? (Math.floor(min/60)+' h'+(min%60?' '+(min%60)+' min':'')) : (min+' min');
+
+    const SU_OMRADEN = {
+        addition: { namn:'Addition', emoji:'➕',
+            siffra:(n)=>{ const R=n===1?[100,999]:n===2?[1000,9999]:[10000,99999]; const a=suoRi(R[0],R[1]), b=suoRi(R[0],R[1]); return { fraga:a+' + '+b+' =', svar:a+' + '+b+' = '+(a+b) }; },
+            text:[
+                (n)=>{ const x=suoNm(), a=suoRi(n===1?120:800,n===1?480:4000), b=suoRi(n===1?120:800,n===1?480:4000); return { fraga:x+' cyklar '+a+' meter till skolan och '+b+' meter till träningen. Hur långt cyklar '+x+' sammanlagt?', svar:a+' + '+b+' = '+(a+b)+' meter' }; },
+                (n)=>{ const a=suoRi(n===1?150:1500,n===1?600:9000), b=suoRi(n===1?150:1500,n===1?600:9000), c=suoRi(n===1?150:1500,n===1?600:9000); return { fraga:'En skola samlade in '+a+' kr på måndagen, '+b+' kr på tisdagen och '+c+' kr på onsdagen. Hur mycket samlade de in totalt?', svar:a+' + '+b+' + '+c+' = '+(a+b+c)+' kr' }; },
+                (n)=>{ const x=suoNm(), a=suoRi(n===1?230:2300,n===1?690:8900), b=suoRi(n===1?40:400,n===1?290:2900); return { fraga:x+' hade '+a+' poäng i ett spel och fick '+b+' poäng till. Hur många poäng har '+x+' nu?', svar:a+' + '+b+' = '+(a+b)+' poäng' }; }
+            ],
+            kluring:[
+                (n)=>{ const m=suoRi(n===1?10:50,n===1?40:300); return { fraga:'Tre tal som följer på varandra (t.ex. 7, 8, 9) har summan '+(3*m)+'. Vilka är talen?', svar:(3*m)+' ÷ 3 = '+m+' är talet i mitten → '+(m-1)+', '+m+', '+(m+1) }; },
+                (n)=>{ const d=suoRi(2,n===1?20:150), b=suoRi(n===1?10:100,n===1?40:500); const a=b+d; return { fraga:'Två tal har summan '+(a+b)+'. Det ena talet är '+d+' större än det andra. Vilka är talen?', svar:'('+(a+b)+' − '+d+') ÷ 2 = '+b+'. Talen är '+b+' och '+a }; }
+            ]
+        },
+        subtraktion: { namn:'Subtraktion', emoji:'➖',
+            siffra:(n)=>{ const R=n===1?[200,999]:n===2?[2000,9999]:[20000,99999]; const a=suoRi(R[0],R[1]), b=suoRi(Math.floor(R[0]/2),a-1); return { fraga:a+' − '+b+' =', svar:a+' − '+b+' = '+(a-b) }; },
+            text:[
+                (n)=>{ const x=suoNm(), har=suoRi(n===1?200:1500,n===1?900:6000), pris=suoRi(n===1?50:300,har-10); return { fraga:x+' har '+har+' kr och köper en present för '+pris+' kr. Hur mycket pengar har '+x+' kvar?', svar:har+' − '+pris+' = '+(har-pris)+' kr' }; },
+                (n)=>{ const tot=suoRi(n===1?300:2000,n===1?900:9000), kort=suoRi(Math.floor(tot/4),tot-20); return { fraga:'En vandringsled är '+tot+' meter lång. Klassen har gått '+kort+' meter. Hur långt är det kvar?', svar:tot+' − '+kort+' = '+(tot-kort)+' meter' }; },
+                (n)=>{ const y1=suoRi(1700,1950), y2=suoRi(1960,2026); return { fraga:'En kyrka byggdes år '+y1+' och en bro år '+y2+'. Hur många år äldre är kyrkan?', svar:y2+' − '+y1+' = '+(y2-y1)+' år' }; }
+            ],
+            kluring:[
+                (n)=>{ const x=suoRi(n===1?100:1000,n===1?600:6000), s=suoRi(n===1?50:300,n===1?400:3000); return { fraga:'Jag tänker på ett tal. När jag drar bort '+s+' får jag '+x+'. Vilket tal tänker jag på?', svar:'Baklänges: '+x+' + '+s+' = '+(x+s) }; },
+                (n)=>{ const x=suoNm(), spar=suoRi(n===1?150:900,n===1?400:3000), fick=suoRi(n===1?50:200,n===1?200:900), pris=spar+fick+suoRi(n===1?20:100,n===1?200:1500); return { fraga:x+' har sparat '+spar+' kr och får '+fick+' kr i present. Cykeln '+x+' vill köpa kostar '+pris+' kr. Hur mycket fattas?', svar:spar+' + '+fick+' = '+(spar+fick)+' kr. '+pris+' − '+(spar+fick)+' = '+(pris-spar-fick)+' kr fattas' }; }
+            ]
+        },
+        tabell: { namn:'Multiplikationstabellen', emoji:'✖️',
+            siffra:(n)=>{ const a=suoRi(2,n===3?12:10), b=suoRi(2,n===3?12:10); if(Math.random()<0.4) return { fraga:'_ × '+b+' = '+(a*b)+'   Vilket tal fattas?', svar:(a*b)+' ÷ '+b+' = '+a }; return { fraga:a+' · '+b+' =', svar:a+' · '+b+' = '+(a*b) }; },
+            text:[
+                (n)=>{ const r=suoRi(3,9), p=suoRi(3,9); return { fraga:'I klassrummet står bänkarna i '+r+' rader med '+p+' bänkar i varje rad. Hur många bänkar är det?', svar:r+' · '+p+' = '+(r*p)+' bänkar' }; },
+                (n)=>{ const s=suoRi(3,9); return { fraga:'En spindel har 8 ben. Hur många ben har '+s+' spindlar?', svar:s+' · 8 = '+(s*8)+' ben' }; },
+                (n)=>{ const v=suoRi(2,10); return { fraga:'Hur många dagar är '+v+' veckor?', svar:v+' · 7 = '+(v*7)+' dagar' }; }
+            ],
+            kluring:[
+                (n)=>{ let a=suoRi(2,9), b=suoRi(2,9); if(a===b) b = b===9 ? 8 : b+1; return { fraga:'Två tal i multiplikationstabellen har produkten '+(a*b)+' och summan '+(a+b)+'. Vilka är talen?', svar:a+' · '+b+' = '+(a*b)+' och '+a+' + '+b+' = '+(a+b)+' → '+Math.min(a,b)+' och '+Math.max(a,b) }; },
+                (n)=>{ const k=suoRi(2,4), c=suoRi(3,8); return { fraga:'En katt har 4 ben och en höna har 2 ben. På gården finns '+k+' katter och '+c+' hönor. Hur många ben är det sammanlagt?', svar:k+' · 4 = '+(k*4)+'. '+c+' · 2 = '+(c*2)+'. '+(k*4)+' + '+(c*2)+' = '+(k*4+c*2)+' ben' }; }
+            ]
+        },
+        multiplikation: { namn:'Multiplikation (större tal)', emoji:'🔢',
+            siffra:(n)=>{ const a = n===1?suoRi(12,99):n===2?suoRi(102,999):suoRi(102,999); const b = n===3?suoRi(12,49):suoRi(3,9); return { fraga:a+' · '+b+' =', svar:a+' · '+b+' = '+(a*b) }; },
+            text:[
+                (n)=>{ const p=suoRi(n===1?12:45,n===1?60:250), k=suoRi(3,n===3?25:9); return { fraga:'En biobiljett kostar '+p+' kr. Vad kostar '+k+' biljetter?', svar:k+' · '+p+' = '+(k*p)+' kr' }; },
+                (n)=>{ const r=suoRi(n===1?12:20,n===1?30:45), s=suoRi(n===1?8:15,n===1?20:40); return { fraga:'En aula har '+r+' rader med '+s+' stolar i varje rad. Hur många stolar finns det?', svar:r+' · '+s+' = '+(r*s)+' stolar' }; },
+                (n)=>{ const d=suoRi(n===1?15:120,n===1?60:600); return { fraga:'En bussresa är '+d+' km lång. Bussen kör fram och tillbaka 4 gånger. Hur långt kör bussen?', svar:'Fram och tillbaka = '+(2*d)+' km. '+(2*d)+' · 4 = '+(8*d)+' km' }; }
+            ],
+            kluring:[
+                (n)=>{ const kl=suoRi(3,n===1?4:8), el=suoRi(18,28), pe=suoRi(2,4), pk=suoVal([10,12,15]); const tot=kl*el*pe, paket=Math.ceil(tot/pk); return { fraga:'En skola har '+kl+' klasser med '+el+' elever i varje. Varje elev ska få '+pe+' pennor. Pennor säljs i paket om '+pk+'. Hur många paket behövs?', svar:kl+' · '+el+' = '+(kl*el)+' elever. '+(kl*el)+' · '+pe+' = '+tot+' pennor. '+tot+' ÷ '+pk+' = '+Math.floor(tot/pk)+(tot%pk?' rest '+(tot%pk)+' → '+paket+' paket':' paket') }; },
+                (n)=>{ const a=suoRi(11,n===1?19:49); return { fraga:'Räkna ut '+a+' · 99 på ett smart sätt i huvudet.', svar:a+' · 100 = '+(a*100)+'. '+(a*100)+' − '+a+' = '+(a*99) }; }
+            ]
+        },
+        kortdivision: { namn:'Kort division', emoji:'➗',
+            siffra:(n)=>{ const d=suoRi(2,9); const q = n===1?suoRi(12,99):n===2?suoRi(102,999):suoRi(1002,9999); return { fraga:(d*q)+' ÷ '+d+' =', svar:(d*q)+' ÷ '+d+' = '+q+'   (kontroll: '+q+' · '+d+' = '+(d*q)+')' }; },
+            text:[
+                (n)=>{ const d=suoRi(3,8), q=suoRi(n===1?12:45,n===1?40:180); return { fraga:(d*q)+' godisbitar ska delas lika mellan '+d+' barn. Hur många får varje barn?', svar:(d*q)+' ÷ '+d+' = '+q+' godisbitar' }; },
+                (n)=>{ const d=suoVal([4,5,6,7]), q=suoRi(n===1?12:25,n===1?30:90); return { fraga:'En bok har '+(d*q)+' sidor. '+suoNm()+' vill läsa ut den på '+d+' dagar och läsa lika mycket varje dag. Hur många sidor blir det per dag?', svar:(d*q)+' ÷ '+d+' = '+q+' sidor per dag' }; },
+                (n)=>{ const d=suoRi(3,9), q=suoRi(n===1?25:120,n===1?90:900); return { fraga:'En klassresa kostar '+(d*q)+' kr för en grupp på '+d+' personer. Hur mycket kostar resan per person?', svar:(d*q)+' ÷ '+d+' = '+q+' kr per person' }; }
+            ],
+            kluring:[
+                (n)=>{ const d=suoRi(3,9), q=suoRi(n===1?15:120,n===1?90:900); return { fraga:'Jag delar ett tal med '+d+' och får '+q+'. Vilket tal delade jag?', svar:'Baklänges: '+q+' · '+d+' = '+(q*d) }; },
+                (n)=>{ const a=suoVal([2,3,4,5]), m=suoVal([6,8,9,12]), k=suoRi(4,12); const x=a*k; return { fraga:'Vilket tal delat med '+a+' ger samma svar som '+(m*k)+' delat med '+m+'?', svar:(m*k)+' ÷ '+m+' = '+k+'. '+k+' · '+a+' = '+x+'. Svar: '+x }; }
+            ]
+        },
+        divrest: { namn:'Division med rest', emoji:'🧮',
+            siffra:(n)=>{ const d=suoRi(3,9), q=suoRi(n===1?5:20,n===1?20:150), r=suoRi(1,d-1); const t=d*q+r; return { fraga:t+' ÷ '+d+' =', svar:t+' ÷ '+d+' = '+q+' rest '+r+'   ('+q+' · '+d+' = '+(q*d)+', '+t+' − '+(q*d)+' = '+r+')' }; },
+            text:[
+                (n)=>{ const c=suoVal([8,9,12,15]), e=suoRi(n===1?20:50,n===1?40:150); const b=Math.ceil(e/c); return { fraga:e+' elever ska åka minibuss. Varje minibuss tar '+c+' elever. Hur många minibussar behövs?', svar:e+' ÷ '+c+' = '+Math.floor(e/c)+(e%c?' rest '+(e%c)+'. Resten behöver också plats → '+b+' bussar':' bussar') }; },
+                (n)=>{ const e=suoRi(n===1?20:50,n===1?60:200); const k=Math.floor(e/6); return { fraga:'En bonde har '+e+' ägg och packar dem i kartonger om 6. Hur många fulla kartonger blir det, och hur många ägg blir över?', svar:e+' ÷ 6 = '+k+' rest '+(e%6)+' → '+k+' fulla kartonger och '+(e%6)+' ägg över' }; },
+                (n)=>{ const g=suoVal([3,4,5]), e=suoRi(22,31); return { fraga:'Klassen har '+e+' elever som ska delas i grupper om '+g+'. Hur många hela grupper blir det och hur många elever blir över?', svar:e+' ÷ '+g+' = '+Math.floor(e/g)+' rest '+(e%g)+' → '+Math.floor(e/g)+' grupper, '+(e%g)+' över' }; }
+            ],
+            kluring:[
+                (n)=>{ const p=suoVal([[2,3],[2,5],[3,4],[3,5],[4,5],[4,6]]); const x=suoLcm(p[0],p[1])+1; return { fraga:'Vilket är det minsta talet större än 1 som ger rest 1 både när man delar det med '+p[0]+' och med '+p[1]+'?', svar:'Minsta tal som både '+p[0]+' och '+p[1]+' går jämnt upp i är '+(x-1)+'. '+(x-1)+' + 1 = '+x }; },
+                (n)=>{ const d=suoRi(4,9), q=suoRi(5,30), r=suoRi(1,d-1); return { fraga:'När jag delar ett tal med '+d+' blir svaret '+q+' rest '+r+'. Vilket tal delade jag?', svar:q+' · '+d+' = '+(q*d)+'. '+(q*d)+' + '+r+' = '+(q*d+r) }; }
+            ]
+        },
+        brak: { namn:'Bråk', emoji:'🍕',
+            siffra:(n)=>{ const v=suoRi(0,2);
+                if(v===0){ const nm=suoVal(n===1?[2,3,4,5]:[3,4,5,6,8,10]), t=n===1?1:suoRi(1,nm-1), x=nm*suoRi(2,n===1?8:15); return { fraga:t+'/'+nm+' av '+x+' =', svar:x+' ÷ '+nm+' = '+(x/nm)+(t>1?'. '+(x/nm)+' · '+t+' = '+(x/nm*t):'') }; }
+                if(v===1){ const nm=suoVal([5,6,7,8,9,10,12]), a=suoRi(1,nm-2), b=suoRi(1,nm-1-a); return { fraga:a+'/'+nm+' + '+b+'/'+nm+' =', svar:a+'/'+nm+' + '+b+'/'+nm+' = '+(a+b)+'/'+nm }; }
+                const nm=suoVal([4,5,6,8,10]), a=suoRi(1,nm-1); let b=suoRi(1,nm-1); if(b===a) b = a===1?2:a-1; return { fraga:'Vilket bråk är störst: '+a+'/'+nm+' eller '+b+'/'+nm+'?', svar:Math.max(a,b)+'/'+nm+' är störst (samma nämnare – störst täljare)' }; },
+            text:[
+                (n)=>{ const b=suoVal([8,12]), a=suoRi(1,b/2); const x=suoNm(); return { fraga:'En pizza är delad i '+b+' bitar. '+x+' äter '+a+(a===1?' bit.':' bitar.')+' Hur stor del av pizzan är kvar?', svar:b+' − '+a+' = '+(b-a)+' bitar kvar → '+(b-a)+'/'+b+' av pizzan' }; },
+                (n)=>{ const nm=suoVal([2,3,4,5]), e=nm*suoRi(5,8); return { fraga:'Det går '+e+' elever i klassen. 1/'+nm+' av eleverna cyklar till skolan. Hur många elever cyklar?', svar:e+' ÷ '+nm+' = '+(e/nm)+' elever' }; },
+                (n)=>{ const tot=suoVal([60,80,100,120]); return { fraga:'En tårta kostar '+tot+' kr. '+suoNm()+' betalar 1/4 och '+suoNm()+' betalar 1/2. Hur mycket är kvar att betala?', svar:'1/4 = '+(tot/4)+' kr, 1/2 = '+(tot/2)+' kr. '+tot+' − '+(tot/4)+' − '+(tot/2)+' = '+(tot/4)+' kr' }; }
+            ],
+            kluring:[
+                (n)=>{ const nm=suoVal([4,5,10]), t=suoRi(1,nm-1), N=nm*suoRi(2,6)*2; const half=t*N/nm; return { fraga:'Hälften av ett tal är lika mycket som '+t+'/'+nm+' av '+N+'. Vilket är talet?', svar:t+'/'+nm+' av '+N+' = '+half+'. Hälften är '+half+' → talet är '+(half*2) }; },
+                (n)=>{ const k=suoRi(3,10); return { fraga:'1/3 av en klass är '+k+' elever. Hur många elever är det i hela klassen?', svar:k+' · 3 = '+(k*3)+' elever' }; }
+            ]
+        },
+        decimal: { namn:'Decimaltal', emoji:'🔟',
+            siffra:(n)=>{ const v=suoRi(0,2);
+                if(v===0){ const a=suoRi(10,n===1?99:999)/10, b=suoRi(10,n===1?99:999)/(n===3?100:10); return { fraga:suoD(a)+' + '+suoD(b)+' =', svar:suoD(a)+' + '+suoD(b)+' = '+suoD(a+b) }; }
+                if(v===1){ const a=suoRi(30,n===1?99:999)/10, b=suoRi(5,Math.floor(a*10)-1)/10; return { fraga:suoD(a)+' − '+suoD(b)+' =', svar:suoD(a)+' − '+suoD(b)+' = '+suoD(a-b) }; }
+                const a=suoRi(2,n===1?9:49)/10, k=suoRi(2,9); return { fraga:suoD(a)+' · '+k+' =', svar:suoD(a)+' · '+k+' = '+suoD(a*k) }; },
+            text:[
+                (n)=>{ const a=suoRi(105,995)/100, b=suoRi(105,995)/100; return { fraga:'En penna kostar '+suoD(a)+' kr och ett suddgummi '+suoD(b)+' kr. Vad kostar de tillsammans?', svar:suoD(a)+' + '+suoD(b)+' = '+suoD(a+b)+' kr' }; },
+                (n)=>{ const h=suoRi(130,165)/100, k=suoRi(5,25)/100; const x=suoNm(); return { fraga:x+' är '+suoD(h)+' m lång. '+(/s$/.test(x)?x:x+'s')+' lillebror är '+suoD(k)+' m kortare. Hur lång är lillebrodern?', svar:suoD(h)+' − '+suoD(k)+' = '+suoD(h-k)+' m' }; },
+                (n)=>{ const l=suoRi(12,35)/10, k=suoRi(3,8); return { fraga:'En flaska rymmer '+suoD(l)+' liter. Hur många liter rymmer '+k+' flaskor?', svar:suoD(l)+' · '+k+' = '+suoD(l*k)+' liter' }; }
+            ],
+            kluring:[
+                (n)=>{ const a=suoRi(11,98)/10; return { fraga:'Vilket tal ligger precis mitt emellan '+suoD(a)+' och '+suoD(a+0.1)+'?', svar:suoD(a+0.05) }; },
+                (n)=>{ const a=suoRi(2,9); return { fraga:'Ordna från minst till störst: '+a+',5   '+a+',05   '+a+',45   '+a+',4', svar:a+',05 < '+a+',4 < '+a+',45 < '+a+',5' }; }
+            ]
+        },
+        procent: { namn:'Procent', emoji:'💯',
+            siffra:(n)=>{ const p=suoVal(n===1?[10,50,25]:[10,20,25,50,75,5]); const N=(100/suoGcd(100,p))*suoRi(1,n===1?10:30); return { fraga:p+' % av '+N+' =', svar:p===50?N+' ÷ 2 = '+(N/2):p===25?N+' ÷ 4 = '+(N/4):p===10?N+' ÷ 10 = '+(N/10):(N+' · '+p+' ÷ 100 = '+(N*p/100)) }; },
+            text:[
+                (n)=>{ const p=suoVal([10,20,25,50]), pris=(100/suoGcd(100,p))*suoRi(2,n===1?6:20); const r=pris*p/100; return { fraga:'En jacka kostar '+pris+' kr. Den säljs med '+p+' % rabatt. Vad kostar jackan nu?', svar:p+' % av '+pris+' = '+r+' kr. '+pris+' − '+r+' = '+(pris-r)+' kr' }; },
+                (n)=>{ const e=suoVal([20,25,30,40]), p=suoVal([10,20,25,50]); const x=e*p/100; if(x!==Math.round(x)) return { fraga:'Det går 20 elever i klassen. 25 % av dem har syskon. Hur många har syskon?', svar:'20 ÷ 4 = 5 elever' }; return { fraga:'Det går '+e+' elever i klassen. '+p+' % av dem spelar fotboll. Hur många spelar fotboll?', svar:e+' · '+p+' ÷ 100 = '+x+' elever' }; }
+            ],
+            kluring:[
+                (n)=>{ const N=suoVal([100,200,500]); const up=N*1.1, ner=up*0.9; return { fraga:'En vara kostar '+N+' kr. Priset höjs med 10 %, och sedan sänks det nya priset med 10 %. Kostar varan '+N+' kr igen?', svar:'Nej! '+N+' + 10 % = '+suoD(up)+' kr. '+suoD(up)+' − 10 % = '+suoD(ner)+' kr' }; },
+                (n)=>{ const x=suoVal([20,40,60,80]); return { fraga:'25 % av ett tal är '+x/4*1+'. Vilket är talet?', svar:'25 % = 1/4. '+(x/4)+' · 4 = '+x }; }
+            ]
+        },
+        avrundning: { namn:'Avrundning & överslag', emoji:'🎯',
+            siffra:(n)=>{ const v=suoVal(n===1?[10,100]:n===2?[10,100,1000]:[100,1000,10000]); const x=suoRi(v+1, v*(n===1?60:90)); const r=Math.round(x/v)*v; const namn={10:'tiotal',100:'hundratal',1000:'tusental',10000:'tiotusental'}[v]; return { fraga:'Avrunda '+x+' till närmaste '+namn+'.', svar:String(r) }; },
+            text:[
+                (n)=>{ const a=suoRi(18,n===1?49:190), b=suoRi(18,n===1?49:190), c=suoRi(18,n===1?49:190); const ra=Math.round(a/10)*10, rb=Math.round(b/10)*10, rc=Math.round(c/10)*10; return { fraga:suoNm()+' handlar för '+a+' kr, '+b+' kr och '+c+' kr. Gör ett överslag: ungefär hur mycket blir det?', svar:'≈ '+ra+' + '+rb+' + '+rc+' = '+(ra+rb+rc)+' kr (exakt: '+(a+b+c)+' kr)' }; },
+                (n)=>{ const p=suoRi(n===1?19:95,n===1?49:395), k=suoRi(3,9); const rp=Math.round(p/10)*10; return { fraga:'En t-shirt kostar '+p+' kr. Ungefär vad kostar '+k+' stycken? Gör ett överslag.', svar:'≈ '+rp+' · '+k+' = '+(rp*k)+' kr (exakt: '+(p*k)+' kr)' }; }
+            ],
+            kluring:[
+                (n)=>{ const t=suoRi(5,n===1?40:90)*10; return { fraga:'Vilket är det STÖRSTA heltal som blir '+t+' när man avrundar till närmaste tiotal?', svar:(t+4)+' (för '+(t+5)+' avrundas till '+(t+10)+')' }; },
+                (n)=>{ const t=suoRi(5,40)*100; return { fraga:'Vilket är det MINSTA heltal som blir '+t+' när man avrundar till närmaste hundratal?', svar:(t-50)+' (för '+(t-51)+' avrundas till '+(t-100)+')' }; }
+            ]
+        },
+        tid: { namn:'Klockan & tid', emoji:'⏰',
+            siffra:(n)=>{ const v=suoRi(0,1); if(v===0){ const h=suoRi(1,n===1?3:5), m=suoVal([0,15,30,45]); return { fraga:'Hur många minuter är '+h+' h'+(m?' '+m+' min':'')+'?', svar:h+' · 60 = '+(h*60)+(m?' + '+m+' = '+(h*60+m):'')+' min' }; }
+                const h=suoRi(7,15), m=suoVal(n===1?[0,30]:[0,10,15,20,30,40,45,50]), add=n===1?suoVal([30,60,90]):suoRi(25,150); return { fraga:'Klockan är '+suoT(h,m)+'. Vad är klockan om '+add+' minuter?', svar:suoT(h,m)+' + '+suoFmin(add)+' = '+suoT(h,m+add) }; },
+            text:[
+                (n)=>{ const h=suoRi(16,19), m=suoVal([0,15,30,45]), l=suoVal(n===1?[60,90,120]:[95,105,115,125,135]); return { fraga:'Filmen börjar '+suoT(h,m)+' och är '+suoFmin(l)+' lång. När slutar den?', svar:suoT(h,m)+' + '+suoFmin(l)+' = '+suoT(h,m+l) }; },
+                (n)=>{ const h=suoRi(7,9), m=suoVal([0,10,15,20,30,40,45]), l=suoRi(n===1?2:3,n===1?6:10)*15; return { fraga:suoNm()+' går hemifrån '+suoT(h,m)+' och kommer fram '+suoT(h,m+l)+'. Hur lång tid tar resan?', svar:suoT(h,m+l)+' − '+suoT(h,m)+' = '+suoFmin(l) }; }
+            ],
+            kluring:[
+                (n)=>{ const h=suoRi(8,10), m=suoVal([35,40,45,50,55]), l=suoRi(100,200); return { fraga:'Hur många minuter är det mellan '+suoT(h,m)+' och '+suoT(h,m+l)+'?', svar:suoT(h,m)+' → '+suoT(h+1,0)+' = '+(60-m)+' min. '+suoT(h+1,0)+' → '+suoT(h,m+l)+' = '+(l-(60-m))+' min. Totalt '+(60-m)+' + '+(l-(60-m))+' = '+l+' min' }; },
+                (n)=>{ const d=suoVal([2,3,4]); return { fraga:'Hur många timmar är '+d+' dygn och en halv dag?', svar:d+' · 24 = '+(d*24)+'. Halv dag = 12. '+(d*24)+' + 12 = '+(d*24+12)+' timmar' }; }
+            ]
+        },
+        geometri: { namn:'Omkrets & area', emoji:'📐',
+            siffra:(n)=>{ const l=suoRi(3,n===1?12:30), b=suoRi(2,n===1?10:25); if(Math.random()<0.5) return { fraga:'En rektangel är '+l+' cm lång och '+b+' cm bred. Vad är omkretsen?', svar:l+' + '+b+' + '+l+' + '+b+' = '+(2*(l+b))+' cm' }; return { fraga:'En rektangel är '+l+' cm lång och '+b+' cm bred. Vad är arean?', svar:l+' · '+b+' = '+(l*b)+' cm²' }; },
+            text:[
+                (n)=>{ const l=suoRi(6,n===1?15:40), b=suoRi(4,n===1?12:30); return { fraga:'En trädgård är '+l+' m lång och '+b+' m bred. Hur många meter staket behövs runt hela trädgården?', svar:'2 · ('+l+' + '+b+') = '+(2*(l+b))+' m' }; },
+                (n)=>{ const l=suoRi(3,n===1?6:12), b=suoRi(2,n===1?5:10); return { fraga:'Ett golv är '+l+' m långt och '+b+' m brett. Hur många kvadratmeter matta behövs för att täcka golvet?', svar:l+' · '+b+' = '+(l*b)+' m²' }; }
+            ],
+            kluring:[
+                (n)=>{ const s=suoRi(3,n===1?8:15); return { fraga:'En kvadrat har omkretsen '+(4*s)+' cm. Vad är arean?', svar:(4*s)+' ÷ 4 = '+s+' cm per sida. '+s+' · '+s+' = '+(s*s)+' cm²' }; },
+                (n)=>{ const l=suoRi(4,10), b=suoRi(2,l-1); return { fraga:'En rektangel har arean '+(l*b)+' cm² och ena sidan är '+l+' cm. Vad är omkretsen?', svar:(l*b)+' ÷ '+l+' = '+b+' cm. 2 · ('+l+' + '+b+') = '+(2*(l+b))+' cm' }; }
+            ]
+        },
+        enheter: { namn:'Mätning & enheter', emoji:'📏',
+            siffra:(n)=>{ const v=suoRi(0,3);
+                if(v===0){ const m=n===1?suoRi(2,9):suoRi(12,95)/10; return { fraga:suoD(m)+' m = ? cm', svar:suoD(m)+' · 100 = '+suoD(m*100)+' cm' }; }
+                if(v===1){ const kg=n===1?suoRi(2,9):suoRi(12,95)/10; return { fraga:suoD(kg)+' kg = ? g', svar:suoD(kg)+' · 1000 = '+suoD(kg*1000)+' g' }; }
+                if(v===2){ const l=n===1?suoRi(2,9):suoRi(12,45)/10; return { fraga:suoD(l)+' liter = ? dl', svar:suoD(l)+' · 10 = '+suoD(l*10)+' dl' }; }
+                const cm=suoRi(n===1?200:1050,n===1?900:9950); return { fraga:cm+' cm = ? m', svar:cm+' ÷ 100 = '+suoD(cm/100)+' m' }; },
+            text:[
+                (n)=>{ const dl=suoRi(2,6), k=suoRi(2,5); return { fraga:'En pannkakssats behöver '+dl+' dl mjölk. Hur många liter mjölk behövs för '+k*2+' satser?', svar:dl+' · '+(k*2)+' = '+(dl*k*2)+' dl = '+suoD(dl*k*2/10)+' liter' }; },
+                (n)=>{ const v=suoVal([200,250,400,500]), k=suoRi(4,12); return { fraga:'Ett varv runt skolgården är '+v+' m. '+suoNm()+' springer '+k+' varv. Hur många kilometer är det?', svar:v+' · '+k+' = '+(v*k)+' m = '+suoD(v*k/1000)+' km' }; }
+            ],
+            kluring:[
+                (n)=>{ const a=suoRi(21,29); return { fraga:'Vad är längst: '+suoD(a/10)+' m, '+(a*10-15)+' cm eller '+(a*100+30)+' mm?', svar:suoD(a/10)+' m = '+(a*10)+' cm, '+(a*100+30)+' mm = '+suoD((a*100+30)/10)+' cm → '+(a*100+30)+' mm är längst' }; },
+                (n)=>{ const g=suoVal([150,200,250]), k=suoRi(3,7); return { fraga:'En påse chips väger '+g+' g. Hur många påsar behövs för att det ska väga minst 1 kg?', svar:'1 kg = 1000 g. 1000 ÷ '+g+' = '+suoD(1000/g)+' → '+Math.ceil(1000/g)+' påsar' }; }
+            ]
+        },
+        pengar: { namn:'Pengar', emoji:'💰',
+            siffra:(n)=>{ const pris=suoRi(n===1?12:35,n===1?89:480); const bet=pris<=50?50:pris<=100?100:pris<=200?200:500; return { fraga:'Du köper något för '+pris+' kr och betalar med '+bet+' kr. Hur mycket får du tillbaka?', svar:bet+' − '+pris+' = '+(bet-pris)+' kr' }; },
+            text:[
+                (n)=>{ const a=suoRi(8,25), b=suoRi(10,40), ka=suoRi(2,5); const tot=a*ka+b; return { fraga:'En glass kostar '+a+' kr och en dricka '+b+' kr. '+suoNm()+' köper '+ka+' glassar och en dricka. Vad blir det?', svar:ka+' · '+a+' = '+(a*ka)+' kr. '+(a*ka)+' + '+b+' = '+tot+' kr' }; },
+                (n)=>{ const v=suoRi(20,n===1?50:120), veckor=suoRi(4,12); const x=suoNm(); return { fraga:x+' får '+v+' kr i veckopeng och sparar allt i '+veckor+' veckor. Hur mycket har '+x+' sparat?', svar:v+' · '+veckor+' = '+(v*veckor)+' kr' }; }
+            ],
+            kluring:[
+                (n)=>{ let A=suoRi(7,n===1?23:47); let k5=Math.floor(A/5); while(k5>=0 && (A-5*k5)%2!==0) k5--; if(k5<0){ A=17; k5=3; } const k2=(A-5*k5)/2; return { fraga:'Du har bara 5-kronor och 2-kronor. Hur betalar du exakt '+A+' kr med så FÅ mynt som möjligt?', svar:k5+' femkronor ('+(5*k5)+' kr) och '+k2+' tvåkronor ('+(2*k2)+' kr) = '+(k5+k2)+' mynt' }; },
+                (n)=>{ const p=suoRi(3,9)*5; return { fraga:'3 kanelbullar och 1 saft kostar '+(3*p+20)+' kr. Saften kostar 20 kr. Vad kostar en kanelbulle?', svar:(3*p+20)+' − 20 = '+(3*p)+' kr. '+(3*p)+' ÷ 3 = '+p+' kr' }; }
+            ]
+        },
+        ekvationer: { namn:'Ekvationer', emoji:'🟰',
+            siffra:(n)=>{ const v=suoRi(0,2), x=suoRi(2,n===1?15:40);
+                if(v===0){ const a=suoRi(3,n===1?20:90); return { fraga:'x + '+a+' = '+(x+a)+'   x = ?', svar:'x = '+(x+a)+' − '+a+' = '+x }; }
+                if(v===1){ const k=suoRi(2,9); return { fraga:k+'x = '+(k*x)+'   x = ?', svar:'x = '+(k*x)+' ÷ '+k+' = '+x }; }
+                const a=suoRi(2,20); return { fraga:'x − '+a+' = '+x+'   x = ?', svar:'x = '+x+' + '+a+' = '+(x+a) }; },
+            text:[
+                (n)=>{ const x=suoRi(5,40), a=suoRi(5,30); const nm=suoNm(); return { fraga:nm+' har några kulor. '+nm+' får '+a+' till och har då '+(x+a)+'. Hur många kulor hade '+nm+' från början? Skriv en ekvation.', svar:'x + '+a+' = '+(x+a)+' → x = '+x+' kulor' }; },
+                (n)=>{ const p=suoRi(4,25), k=suoRi(3,8); return { fraga:k+' likadana böcker kostar '+(k*p)+' kr. Vad kostar en bok? Skriv en ekvation.', svar:k+'x = '+(k*p)+' → x = '+(k*p)+' ÷ '+k+' = '+p+' kr' }; }
+            ],
+            kluring:[
+                (n)=>{ const x=suoRi(2,n===1?10:20), k=suoRi(2,6), a=suoRi(3,20); return { fraga:k+'x + '+a+' = '+(k*x+a)+'. Vad är x?', svar:(k*x+a)+' − '+a+' = '+(k*x)+'. '+(k*x)+' ÷ '+k+' = '+x+' → x = '+x }; },
+                (n)=>{ const t=suoRi(3,12), k=suoVal([2,3,4]); return { fraga:'En triangel och en cirkel väger tillsammans '+(t*(k+1))+' g. Cirkeln väger '+k+' gånger så mycket som triangeln. Vad väger triangeln?', svar:'Triangel + '+k+' trianglar = '+(k+1)+' trianglar = '+(t*(k+1))+' g. '+(t*(k+1))+' ÷ '+(k+1)+' = '+t+' g' }; }
+            ]
+        },
+        monster: { namn:'Mönster & talföljder', emoji:'🔁',
+            siffra:(n)=>{ const s=suoRi(1,n===1?10:50), d=suoRi(2,n===1?5:12)*(n===3&&Math.random()<0.4?-1:1); const st = d<0 ? s+60 : s; const f=[0,1,2,3,4].map(i=>st+i*d); return { fraga:f.join(', ')+', …   Vilket tal kommer sedan?', svar:'Talen ändras med '+(d>0?'+':'')+d+' varje gång → '+(st+5*d) }; },
+            text:[
+                (n)=>{ const b=suoRi(3,n===1?6:12); return { fraga:'Runt ett bord kan 4 personer sitta. Om man ställer bord i en lång rad kan 2 personer sitta vid varje bord plus 1 på varje kortsida. Hur många kan sitta vid '+b+' bord i rad?', svar:b+' · 2 + 2 = '+(2*b+2)+' personer' }; },
+                (n)=>{ const s=suoRi(2,5), d=suoRi(2,4), dag=suoRi(5,8); const x=suoNm(); return { fraga:x+' läser '+s+' sidor första dagen och '+d+' sidor mer varje dag efter det. Hur många sidor läser '+x+' dag '+dag+'?', svar:s+' + '+(dag-1)+' · '+d+' = '+(s+(dag-1)*d)+' sidor' }; }
+            ],
+            kluring:[
+                (n)=>{ const a=suoRi(1,3); const f=[a,a*2,a*4,a*8]; return { fraga:f.join(', ')+', …   Vilka är de två nästa talen?', svar:'Talet dubbleras varje gång → '+(a*16)+', '+(a*32) }; },
+                (n)=>{ const f=[1,1,2,3,5,8]; return { fraga:f.join(', ')+', …   Vilket tal kommer sedan? Förklara regeln.', svar:'Varje tal är summan av de två före: 5 + 8 = 13' }; },
+                (n)=>{ const k=suoRi(8,20); return { fraga:'Figur 1 har 4 tändstickor (en kvadrat). Varje ny figur får en kvadrat till bredvid och 3 tändstickor till. Hur många tändstickor har figur '+k+'?', svar:'4 + '+(k-1)+' · 3 = '+(4+(k-1)*3)+' tändstickor' }; }
+            ]
+        },
+        medelvarde: { namn:'Medelvärde', emoji:'📊',
+            siffra:(n)=>{ const k=n===1?3:suoRi(4,5); const m=suoRi(n===1?4:10,n===1?20:80); let arr=[]; for(let i=0;i<k-1;i++) arr.push(Math.max(1,m+suoRi(-6,6))); arr.push(m*k-arr.reduce((a,b)=>a+b,0)); if(arr[k-1]<1) arr[k-1]=m, arr=arr.map(()=>m); return { fraga:'Vad är medelvärdet av '+arr.join(', ')+'?', svar:'('+arr.join(' + ')+') ÷ '+k+' = '+(m*k)+' ÷ '+k+' = '+m }; },
+            text:[
+                (n)=>{ const m=suoRi(3,8); const arr=[m-2,m+1,m+3,m-2]; return { fraga:'Ett lag gjorde '+arr.join(', ')+' mål i fyra matcher. Hur många mål gjorde de i genomsnitt per match?', svar:'('+arr.join(' + ')+') ÷ 4 = '+(4*m)+' ÷ 4 = '+m+' mål' }; },
+                (n)=>{ const m=suoRi(140,155); const arr=[m-4,m+2,m+5,m-3]; return { fraga:'Fyra kompisar är '+arr.join(', ')+' cm långa. Vad är medellängden?', svar:'('+arr.join(' + ')+') ÷ 4 = '+(4*m)+' ÷ 4 = '+m+' cm' }; }
+            ],
+            kluring:[
+                (n)=>{ const m=suoRi(10,30); const a=m+suoRi(-5,5), b=m+suoRi(-5,5), c=m+suoRi(-5,5); const d=4*m-a-b-c; return { fraga:'Medelvärdet av fyra tal är '+m+'. Tre av talen är '+a+', '+b+' och '+c+'. Vilket är det fjärde talet?', svar:'Summan är '+m+' · 4 = '+(4*m)+'. '+(4*m)+' − '+(a+b+c)+' = '+d }; }
+            ]
+        },
+        negativa: { namn:'Negativa tal', emoji:'🌡️',
+            siffra:(n)=>{ const a=suoRi(-12,12), b=suoRi(2,15); if(Math.random()<0.5) return { fraga:a+' − '+b+' =', svar:a+' − '+b+' = '+(a-b) }; return { fraga:'('+(-b)+') + '+Math.abs(a)+' =', svar:(-b)+' + '+Math.abs(a)+' = '+(Math.abs(a)-b) }; },
+            text:[
+                (n)=>{ const t=suoRi(-8,3), s=suoRi(4,12); return { fraga:'På morgonen var det '+t+' °C. Under dagen steg temperaturen med '+s+' grader. Hur varmt blev det?', svar:t+' + '+s+' = '+(t+s)+' °C' }; },
+                (n)=>{ const t=suoRi(-3,5), s=suoRi(6,14); return { fraga:'Det var '+t+' °C på kvällen. Under natten sjönk temperaturen '+s+' grader. Hur kallt blev det?', svar:t+' − '+s+' = '+(t-s)+' °C' }; }
+            ],
+            kluring:[
+                (n)=>{ const a=suoRi(-15,-5), b=suoRi(3,12); return { fraga:'Hur många grader är det mellan '+a+' °C och '+b+' °C?', svar:'Från '+a+' till 0 är '+(-a)+' grader, från 0 till '+b+' är '+b+'. '+(-a)+' + '+b+' = '+(b-a)+' grader' }; }
+            ]
+        }
+    };
+    const SU_OMRADE_ORDNING = ['addition','subtraktion','tabell','multiplikation','kortdivision','divrest','brak','decimal','procent','avrundning','tid','geometri','enheter','pengar','ekvationer','monster','medelvarde','negativa'];
+
+    // Fem uppgifter inom ett område: 2 siffer + 2 text + 1 kluring (inga dubbletter)
+    function suOmradeUppgifter(key, niva){
+        const o = SU_OMRADEN[key]; if(!o) return [];
+        const n = niva==='ak4' ? 1 : (niva==='ak5' ? 2 : 3);
+        const seen = new Set(), out = [];
+        const add = (gen, typ, klurig)=>{
+            for(let t=0;t<12;t++){ const u = gen(n); if(u && u.fraga && !seen.has(u.fraga)){ seen.add(u.fraga); out.push({ omrade:o.namn+' · '+typ, emoji:o.emoji, klurig:!!klurig, fraga:u.fraga, svar:String(u.svar) }); return; } }
+        };
+        add(o.siffra, 'Sifferuppgift'); add(o.siffra, 'Sifferuppgift');
+        const texter = o.text.slice().sort(()=>Math.random()-0.5);
+        add(texter[0], 'Textuppgift'); add(texter[1 % texter.length], 'Textuppgift');
+        add(suoVal(o.kluring), 'Kluring', true);
+        return out;
+    }
+
+    // Eget område via AI (Gemini-nyckel krävs)
+    async function suAiUppgifter(omrade, niva, apiKey){
+        const ak = niva==='ak4' ? 'åk 4 (lätt)' : (niva==='ak5' ? 'åk 5 (medel)' : 'åk 6 (svår)');
+        const prompt = 'Du är matematiklärare i Sverige. Skapa en startuppgift om området: "'+omrade+'" för '+ak+'.\n'
+            + 'Ge EXAKT 5 uppgifter: 2 sifferuppgifter, 2 textuppgifter (vardagsnära, med svenska namn) och 1 kluring (problemlösning som kräver eftertanke).\n'
+            + 'Svaret ska visa uträkningen kort, t.ex. "84 ÷ 4 = 21". Använd decimalkomma. Kontrollera att alla svar är rätt.\n'
+            + 'Returnera ENDAST JSON: {"uppgifter":[{"typ":"siffra","fraga":"...","svar":"..."},{"typ":"siffra",...},{"typ":"text",...},{"typ":"text",...},{"typ":"kluring",...}]}';
+        const bodyObj = { contents:[{ parts:[{ text: prompt }] }], generationConfig:{ temperature:0.7, responseMimeType:'application/json' } };
+        let lastErr = '';
+        for(const m of MT_AI_MODELS){
+            try{
+                const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(apiKey), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(bodyObj) });
+                if(!r.ok){ const t=await r.text().catch(()=> ''); if(/API key not valid|API_KEY_INVALID|invalid.*key/i.test(t)) throw new Error('Ogiltig API-nyckel.'); lastErr='Servern svarade '+r.status; continue; }
+                const data = await r.json();
+                let t = (((data.candidates||[])[0]||{}).content||{}).parts; t = (t && t[0] && t[0].text) || '';
+                t = t.replace(/^```(json)?/i,'').replace(/```$/,'').trim();
+                const o = JSON.parse(t);
+                const L = { siffra:'Sifferuppgift', text:'Textuppgift', kluring:'Kluring' };
+                const list = (o.uppgifter||[]).filter(u=>u && u.fraga && u.svar).slice(0,5).map(u=>({ omrade: omrade.slice(0,40)+' · '+(L[u.typ]||'Uppgift'), emoji: u.typ==='kluring' ? '🧩' : (u.typ==='text' ? '📖' : '🔢'), klurig: u.typ==='kluring', fraga:String(u.fraga).slice(0,400), svar:String(u.svar).slice(0,300) }));
+                if(list.length >= 3) return list;
+                lastErr = 'AI-svaret var ofullständigt.';
+            }catch(e){ if(e && e.message==='Ogiltig API-nyckel.') throw e; lastErr=(e&&e.message)||'nätverksfel'; }
+        }
+        throw new Error(lastErr || 'Kunde inte kontakta AI-tjänsten.');
+    }
+
     function createStartuppgift(config){
         if(config===undefined) config=null;
         const body = createWidget('STARTUPPGIFT', 400, 'startuppgift-widget', config);
@@ -19639,8 +20043,15 @@
         // widgetType och alla serialize/deserialize-kopplingar) lämnas orört, annars skulle redan
         // utplacerade Startuppgift-widgetar på lärares tavlor sluta gå att läsa in efter uppdateringen.
         const suHeaderSpan = widget.querySelector('.widget-header > span'); if(suHeaderSpan) suHeaderSpan.textContent = 'Startuppgift Matematik';
-        body.innerHTML = `<div class='hover-menu' style='margin-bottom:10px;'><select class='editor-select su-niva' style='width:100%;'><option value='ak4'>Lätt</option><option value='ak5'>Medel</option><option value='ak6'>Svår</option></select></div><div class='su-topprad' style='display:flex;gap:8px;align-items:center;'><button class='btn btn-primary su-btn' style='flex:1;min-width:0;'>🎯 Dagens uppgift</button><div class='lesson-timer-wrap su-timer'><button type='button' class='lesson-timer-btn su-t3'>3 min</button><button type='button' class='lesson-timer-btn su-t5'>5 min</button><div class='lesson-timer-progress-bg' style='display:none;'><div class='lesson-timer-progress-fill'></div><div class='lesson-timer-text'></div></div><button type='button' class='lesson-timer-btn su-tstop' style='display:none;'>Avbryt</button></div></div><div class='su-lista'></div>`;
+        body.innerHTML = `<div class='hover-menu su-val' style='margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;'><select class='editor-select su-omrade' style='flex:2;min-width:150px;' title='Välj område'></select><select class='editor-select su-niva' style='flex:1;min-width:90px;'><option value='ak4'>Lätt</option><option value='ak5'>Medel</option><option value='ak6'>Svår</option></select><div class='su-eget-rad' style='display:none;width:100%;gap:6px;'><input type='text' class='su-eget' maxlength='80' placeholder='Skriv ett område, t.ex. kort division med rest' style='flex:1;min-width:0;border:1.5px solid #d1d1d6;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;'><button type='button' class='btn btn-primary su-eget-btn' style='flex:0 0 auto;'>✨ Skapa</button></div><div class='su-eget-status' style='display:none;width:100%;font-size:12px;color:#8e8e93;'></div></div><div class='su-topprad' style='display:flex;gap:8px;align-items:center;'><button class='btn btn-primary su-btn' style='flex:1;min-width:0;'>🎯 Dagens uppgift</button><div class='lesson-timer-wrap su-timer'><button type='button' class='lesson-timer-btn su-t3'>3 min</button><button type='button' class='lesson-timer-btn su-t5'>5 min</button><div class='lesson-timer-progress-bg' style='display:none;'><div class='lesson-timer-progress-fill'></div><div class='lesson-timer-text'></div></div><button type='button' class='lesson-timer-btn su-tstop' style='display:none;'>Avbryt</button></div></div><div class='su-lista'></div>`;
         const btn = body.querySelector('.su-btn'), lista = body.querySelector('.su-lista'), nivaSelSU = body.querySelector('.su-niva');
+        // NYTT: välj område. "Blandat" = som förut (ett tal ur varje område + en klurig).
+        // Ett valt område ger 2 sifferuppgifter, 2 textuppgifter och 1 kluring inom just det området.
+        const omrSelSU = body.querySelector('.su-omrade'), egetRad = body.querySelector('.su-eget-rad'), egetInp = body.querySelector('.su-eget'), egetBtn = body.querySelector('.su-eget-btn'), egetStatus = body.querySelector('.su-eget-status');
+        omrSelSU.innerHTML = "<option value='blandat'>🎲 Blandat (alla områden)</option>"
+            + "<optgroup label='Välj ett område'>" + SU_OMRADE_ORDNING.map(k=>"<option value='"+k+"'>"+SU_OMRADEN[k].emoji+' '+SU_OMRADEN[k].namn+"</option>").join('') + "</optgroup>"
+            + "<option value='eget'>✏️ Eget område (med AI)…</option>";
+        const visaEget = ()=>{ const e = omrSelSU.value==='eget'; egetRad.style.display = e ? 'flex' : 'none'; egetStatus.style.display = e ? 'block' : 'none'; if(e && !egetStatus.textContent) egetStatus.textContent = (typeof aiKeyGet==='function' && aiKeyGet()) ? 'Skriv området och tryck ✨ Skapa.' : 'Kräver en Gemini-nyckel (läggs in via ✨ AI i t.ex. Begreppskort). Annars: välj ett område i listan.'; };
         // NYTT: timer 3/5 min till höger om "Dagens uppgift" - samma utseende och funktion som
         // timern i Lektionsschema (stapel grön -> orange -> röd, pip + meddelande när tiden är slut).
         (function suTimer(){
@@ -19675,6 +20086,8 @@
             else if(config.data.uppgifter && Array.isArray(config.data.uppgifter)){
                 initialUppgifter = config.data.uppgifter;
                 if(config.data.niva) nivaSelSU.value = config.data.niva;
+                if(config.data.omrade) omrSelSU.value = config.data.omrade;
+                if(config.data.eget) egetInp.value = config.data.eget;
             }
         }
 
@@ -19853,6 +20266,8 @@
 
         function dagensUppgifter(){
             const niva = nivaSelSU.value;
+            const omr = omrSelSU.value;
+            if(omr && omr!=='blandat' && omr!=='eget' && SU_OMRADEN[omr]) return suOmradeUppgifter(omr, niva);
             const uppgifter = blandaSU(GRUNDOMRADEN).map(key=>{
                 const u = OMRADEN[key].gen(niva);
                 return { omrade:OMRADEN[key].namn, emoji:OMRADEN[key].emoji, klurig:false, fraga:u.fraga, svar:u.svar };
@@ -19876,14 +20291,28 @@
                 rad.appendChild(tagg); rad.appendChild(rad2);
                 lista.appendChild(rad);
             });
-            widget.dataset.startuppgift = JSON.stringify({ niva: nivaSelSU.value, uppgifter: uppgifter });
+            widget.dataset.startuppgift = JSON.stringify({ niva: nivaSelSU.value, omrade: omrSelSU.value, eget: egetInp.value.trim(), uppgifter: uppgifter });
         }
 
-        btn.onclick=()=>{ renderUppgifter(dagensUppgifter()); saveBoardState(); };
-        nivaSelSU.onchange=()=>{ renderUppgifter(dagensUppgifter()); saveBoardState(); };
+        async function skapaEget(){
+            const omr = egetInp.value.trim();
+            if(!omr){ egetStatus.textContent='Skriv först vilket område du vill ha, t.ex. "kort division" eller "bråk till decimaltal".'; egetInp.focus(); return; }
+            const key = (typeof aiKeyGet==='function') ? aiKeyGet() : '';
+            if(!key){ customAlert('Eget område skapas med AI och kräver en Gemini-nyckel. Lägg in nyckeln via ✨ AI i t.ex. Begreppskort, eller välj ett färdigt område i listan (fungerar utan AI).', '✨'); return; }
+            egetBtn.disabled = true; btn.disabled = true; egetStatus.innerHTML = "<span class='kw-ai-spin'></span> AI skapar fem uppgifter om "+gotdEsc(omr)+'…';
+            try{ const list = await suAiUppgifter(omr, nivaSelSU.value, key); renderUppgifter(list); saveBoardState(); egetStatus.textContent = '✅ Klart! Tryck ✨ Skapa igen för nya uppgifter. Kontrollera gärna svaren.'; }
+            catch(e){ egetStatus.textContent = '⚠️ ' + ((e && e.message) || 'Något gick fel.'); }
+            egetBtn.disabled = false; btn.disabled = false;
+        }
+        egetBtn.onclick=(e)=>{ e.stopPropagation(); skapaEget(); };
+        egetInp.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); skapaEget(); } };
+        btn.onclick=()=>{ if(omrSelSU.value==='eget'){ skapaEget(); return; } renderUppgifter(dagensUppgifter()); saveBoardState(); };
+        nivaSelSU.onchange=()=>{ if(omrSelSU.value==='eget'){ saveBoardState(); return; } renderUppgifter(dagensUppgifter()); saveBoardState(); };
+        omrSelSU.onchange=()=>{ visaEget(); if(omrSelSU.value==='eget'){ egetInp.focus(); return; } renderUppgifter(dagensUppgifter()); saveBoardState(); };
 
         if(initialUppgifter){ renderUppgifter(initialUppgifter); }
         else { renderUppgifter(dagensUppgifter()); }
+        visaEget();
     }
 
     // ---- STARTUPPGIFT SVENSKA (åk 4) ----
@@ -38576,6 +39005,8 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     #cb-app-wrapper.widget-fs-active #toolbar-container, #cb-app-wrapper.widget-fs-active #menu-hover-zone, #cb-app-wrapper.widget-fs-active #pages-nav-v6, #cb-app-wrapper.widget-fs-active #fullscreen-btn, #cb-app-wrapper.widget-fs-active #pwa-install-btn, #cb-app-wrapper.widget-fs-active #side-pocket-zone, #cb-app-wrapper.widget-fs-active #tool-pocket-zone, #cb-app-wrapper.widget-fs-active #settings-pocket-zone, #cb-app-wrapper.widget-fs-active #touch-widget-switch, #cb-app-wrapper.widget-fs-active #mobile-tool-toggle { visibility: hidden !important; }
 
     #cb-app-wrapper.widget-fs-active .widget:not(.widget-fs) { visibility: hidden !important; }
+    /* Texteditor i helskärm: göm verktygsraden (stil, B/I/U, färger, länk) så att bara texten syns */
+    .widget.widget-fs[data-widget-type="TEXTEDITOR"] .editor-toolbar { display: none !important; }
     .wfs-bar { position: fixed; top: 12px; right: 12px; z-index: 10950; display: flex; align-items: center; gap: 4px; background: rgba(29,29,31,0.85); color: #fff; border-radius: 14px; padding: 5px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; opacity: 0; transition: opacity .25s; user-select: none; }
     .wfs-bar:hover, .wfs-bar:focus-within, .wfs-bar.wfs-show { opacity: 1; }
     #cb-app-wrapper.is-touch .wfs-bar { opacity: 0.6; }
