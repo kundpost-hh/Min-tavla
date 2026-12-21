@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-21-startuppgift';</script>
+    <script>window.BUILD_VERSION = '2026-12-21-ordova';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -336,6 +336,7 @@
             <button class="tool-btn" data-cat="matte" onclick="createBrakjamforelse()"><div class="icon">🍕</div><div class="label">Bråkjämförelse</div></button>
             <button class="tool-btn" onclick="createTableWidget()"><div class="icon">📊</div><div class="label">Tabell</div></button>
             <button class="tool-btn" data-cat="klassrum" onclick="createTidMegaWidget()"><div class="icon">🕰️</div><div class="label">Tid</div></button>
+            <button class="tool-btn" data-cat="matte" onclick="createTidMatte()"><div class="icon">🕰️</div><div class="label">Tid</div></button>
             <button class="tool-btn" data-cat="matte" onclick="createMultiplicationTable()"><div class="icon">✖️</div><div class="label">Multiplikation</div></button>
             <button class="tool-btn" data-cat="matte" onclick="createTalfoljder()"><div class="icon">🔗</div><div class="label">Talföljder</div></button>
             <button class="tool-btn" data-cat="matte" onclick="createDiagramWidget()"><div class="icon">📈</div><div class="label">Diagram</div></button>
@@ -2763,6 +2764,7 @@
     .jul-grid { position:relative; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; }
     .jul-dagnamn { text-align:center; font-size:12px; font-weight:800; color:#fff; background:rgba(255,255,255,.16); border-radius:8px; padding:4px 0; }
     .jul-tom { min-height:122px; border-radius:12px; border:2px dashed rgba(255,255,255,.18); }
+    .luckor-steg { margin-top:10px; text-align:left; white-space:pre-line; font-size:15px; font-weight:600; line-height:1.55; color:#1d1d1f; background:#f2f7ff; border:1.5px solid #cfe3ff; border-radius:12px; padding:10px 12px; animation:popIn .3s ease; }
     .jul-lucka { min-height:122px; perspective:700px; cursor:pointer; }
     .jul-lucka-inne { position:relative; width:100%; height:100%; min-height:122px; transition:transform .55s cubic-bezier(.3,.7,.3,1); transform-style:preserve-3d; }
     .jul-lucka.oppen .jul-lucka-inne { transform:rotateY(180deg); }
@@ -17614,15 +17616,32 @@
             const doljForsta = Math.random()<0.5;
             const fraga = doljForsta ? ('? × '+m+' = '+produkt) : (n+' × ? = '+produkt);
             const svar = doljForsta ? n : m;
-            return { fraga: fraga+'  ', svar: String(svar) };
+            // NYTT: hela tankegången – vad man frågar sig, hur man räknar och en kontroll
+            const kand = doljForsta ? m : n;                    // faktorn man redan vet
+            const ekv = doljForsta ? (svar+' × '+m+' = '+produkt) : (n+' × '+svar+' = '+produkt);
+            const steg = [];
+            steg.push('🤔 Tänk: vilket tal gånger '+kand+' blir '+produkt+'?');
+            if(kand===1){
+                steg.push('💡 Ett tal gånger 1 är alltid talet självt → '+produkt+'.');
+            } else {
+                if(svar<=10){
+                    const hopp=[]; for(let i=1;i<=svar;i++) hopp.push(kand*i);
+                    steg.push('🐸 Hoppa i '+kand+':ans tabell: '+hopp.join(', ')+' → det blev '+svar+' hopp.');
+                }
+                steg.push('➗ Eller räkna baklänges med division: '+produkt+' ÷ '+kand+' = '+svar+'.');
+            }
+            steg.push('✅ Kontroll: '+ekv+'. Talet som saknas är '+svar+'.');
+            return { fraga: fraga+'  ', svar: String(svar), steg: steg.join('\n') };
         }
         function luckorNyUppgift(){
             const u=luckorGen(); luckorAntal++;
             luckorTaskEl.innerHTML='';
             const q=document.createElement('span'); q.textContent=u.fraga;
             const a=document.createElement('span'); a.className='rakna-ans'; a.textContent='?'; a.title='Klicka för att visa svaret';
-            a.onclick=()=>{ a.textContent=u.svar; a.classList.add('revealed'); a.onclick=null; };
-            luckorTaskEl.appendChild(q); luckorTaskEl.appendChild(a);
+            const st=document.createElement('div'); st.className='luckor-steg'; st.textContent=u.steg; st.style.display='none';
+            a.title='Klicka för att visa svaret och hur man tänker';
+            a.onclick=()=>{ a.textContent=u.svar; a.classList.add('revealed'); a.onclick=null; st.style.display='block'; };
+            luckorTaskEl.appendChild(q); luckorTaskEl.appendChild(a); luckorTaskEl.appendChild(st);
             luckorCountEl.textContent='Uppgift '+luckorAntal;
         }
         luckorSel.onchange=()=>{ syncData(); luckorNyUppgift(); saveBoardState(); };
@@ -17751,7 +17770,6 @@
             cards.push(['Grannar', (n-1)+' och '+(n+1)]);
             cards.push(['Närmaste 10-tal', String(dtNarmasteRunt(n,10))]);
             if(rangeMax>=100) cards.push(['Närmaste 100-tal', String(dtNarmasteRunt(n,100))]);
-            cards.push(['Primtal?', n<2 ? 'Nej' : (dtArPrimtal(n) ? 'Ja' : 'Nej')]);
             // NYTT (ersätter Romerska siffror): positionsvärde, siffersumma, ×10, delbarhet och kvadrattal
             const H=Math.floor(n/100)%10, T=Math.floor(n/10)%10, E=n%10, Tu=Math.floor(n/1000);
             const pos = (Tu ? Tu+' tusental, ' : '') + (n>=100 ? H+' hundratal, ' : '') + (n>=10 ? T+' tiotal, ' : '') + E+' ental';
@@ -17824,7 +17842,6 @@
                 "<div><b>Hälften/Dubbelt</b> - talet delat med 2, respektive gånger 2.</div>"+
                 "<div><b>Grannar</b> - talet precis före och precis efter.</div>"+
                 "<div><b>Närmaste 10-/100-tal</b> - vilket runt tal som ligger närmast.</div>"+
-                "<div><b>Primtal</b> - ett tal större än 1 som bara går jämnt att dela med 1 och sig själv.</div>"+
                 "<div><b>Faktorer</b> - alla tal som går jämnt att dela Dagens Tal med.</div>"+
                 "<div><b>Värdet av siffrorna</b> - hur många tusental, hundratal, tiotal och ental talet består av.</div>"+
                 "<div><b>Siffersumma</b> - alla siffror i talet adderade. Är siffersumman delbar med 3, så är talet det också!</div>"+
@@ -19557,20 +19574,30 @@
         function evalExpr(s){ return Function('return ('+s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')+')')(); }
         function priGen(niva){
             if(niva==='latt'){
-                const variant = ri(0,3);
+                const variant = ri(0,6);
+                // NYTT: division (alltid jämn) – delat med räknas före plus och minus
+                if(variant===4){ const c=ri(2,9), q=ri(2,9), a=ri(2,20); const b=c*q, svar=a+q; const expr=a+' + '+b+' ÷ '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' + '+q+' = '+svar }; }
+                if(variant===5){ const c=ri(2,9), q=ri(2,9); const b=c*q, a=ri(q+1,q+20), svar=a-q; const expr=a+' − '+b+' ÷ '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' − '+q+' = '+svar }; }
+                if(variant===6){ const c=ri(2,9), q=ri(2,9), a=ri(2,15); const b=c*q, svar=q+a; const expr=b+' ÷ '+c+' + '+a; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+q+' + '+a+' = '+svar }; }
                 if(variant===0){ const a=ri(2,9), b=ri(2,9), c=ri(2,9); const p=b*c, svar=a+p; const expr=a+' + '+b+' × '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' + '+p+' = '+svar }; }
                 if(variant===1){ const b=ri(2,9), c=ri(2,9); const a=ri(b*c+1, b*c+15); const p=b*c, svar=a-p; const expr=a+' − '+b+' × '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' − '+p+' = '+svar }; }
                 if(variant===2){ const a=ri(2,9), b=ri(2,9), c=ri(2,9); const p=a*b, svar=p+c; const expr=a+' × '+b+' + '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+p+' + '+c+' = '+svar }; }
                 const a=ri(2,9), b=ri(2,9); const c=ri(1, Math.max(1,a*b-1)); const p=a*b, svar=p-c; const expr=a+' × '+b+' − '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+p+' − '+c+' = '+svar };
             }
             if(niva==='medel'){
-                const variant = ri(0,3);
+                const variant = ri(0,6);
+                if(variant===4){ const c=ri(2,6), q=ri(2,9); const sum=c*q; const a=ri(1,sum-1), b=sum-a; const expr='('+a+' + '+b+') ÷ '+c; return { fraga:expr+' =', svar:String(q), steg: expr+' = '+sum+' ÷ '+c+' = '+q }; }
+                if(variant===5){ const d=ri(2,6), q=ri(2,9); const a=d*q, c=ri(1,9), b=c+d; const expr=a+' ÷ ('+b+' − '+c+')'; return { fraga:expr+' =', svar:String(q), steg: expr+' = '+a+' ÷ '+d+' = '+q }; }
+                if(variant===6){ const c=ri(2,9), q=ri(2,9), a=ri(2,6); const b=c*q, svar=a*q; const expr=a+' × '+b+' ÷ '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' × '+q+' = '+svar+'   (räkna '+b+' ÷ '+c+' = '+q+' först, eller från vänster: '+(a*b)+' ÷ '+c+' = '+svar+')' }; }
                 if(variant===0){ const a=ri(2,9), b=ri(2,9), c=ri(2,6); const sum=a+b, svar=sum*c; const expr='('+a+' + '+b+') × '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+sum+' × '+c+' = '+svar }; }
                 if(variant===1){ const a=ri(5,15); const b=ri(1,a-1); const c=ri(2,6); const diff=a-b, svar=diff*c; const expr='('+a+' − '+b+') × '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+diff+' × '+c+' = '+svar }; }
                 if(variant===2){ const a=ri(2,6), b=ri(2,9), c=ri(2,9); const sum=b+c, svar=a*sum; const expr=a+' × ('+b+' + '+c+')'; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' × '+sum+' = '+svar }; }
                 const a=ri(2,6), b=ri(5,15); const c=ri(1,b-1); const diff=b-c, svar=a*diff; const expr=a+' × ('+b+' − '+c+')'; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' × '+diff+' = '+svar };
             }
-            const variant = ri(0,2);
+            const variant = ri(0,5);
+            if(variant===3){ const c=ri(2,9), q=ri(2,12), a=ri(2,9), b=ri(2,9); const t=c*q, p=a*b, svar=p+q; const expr=a+' × '+b+' + '+t+' ÷ '+c; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+p+' + '+q+' = '+svar }; }
+            if(variant===4){ const c=ri(2,6), q=ri(2,9), d=ri(2,6); const sum=c*q; const a=ri(1,sum-1), b=sum-a, svar=q*d; const expr='('+a+' + '+b+') ÷ '+c+' × '+d; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+sum+' ÷ '+c+' × '+d+' = '+q+' × '+d+' = '+svar }; }
+            if(variant===5){ const c=ri(2,9), q=ri(2,12), a=ri(5,30); const b=c*q, inner=a+q; const d=ri(1, inner-1), svar=inner-d; const expr=a+' + '+b+' ÷ '+c+' − '+d; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' + '+q+' − '+d+' = '+inner+' − '+d+' = '+svar }; }
             if(variant===0){ const a=ri(2,9), b=ri(2,9), c=ri(5,15); const d=ri(1,c-1); const s1=a+b, s2=c-d, svar=s1*s2; const expr='('+a+' + '+b+') × ('+c+' − '+d+')'; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+s1+' × '+s2+' = '+svar }; }
             if(variant===1){ const a=ri(2,9), b=ri(2,6), c=ri(2,9), d=ri(2,6); const p1=a*b, p2=c*d, svar=p1+p2; const expr=a+' × '+b+' + '+c+' × '+d; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+p1+' + '+p2+' = '+svar }; }
             const a=ri(2,9), b=ri(2,6), c=ri(2,9); const p=b*c; const inner=a+p; const d=ri(1, Math.max(1,inner-1)); const svar=inner-d; const expr=a+' + '+b+' × '+c+' − '+d; return { fraga:expr+' =', svar:String(svar), steg: expr+' = '+a+' + '+p+' − '+d+' = '+inner+' − '+d+' = '+svar };
@@ -20352,7 +20379,7 @@
                 { ord:'boll', klass:'Substantiv' }, { ord:'baka', klass:'Verb' }, { ord:'hård', klass:'Adjektiv' },
                 { ord:'mamma', klass:'Substantiv' }, { ord:'sjunga', klass:'Verb' }, { ord:'rund', klass:'Adjektiv' },
                 { ord:'pappa', klass:'Substantiv' }, { ord:'dansa', klass:'Verb' }, { ord:'lång', klass:'Adjektiv' },
-                { ord:'gata', klass:'Substantiv' }, { ord:'bygga', klass:'Verb' }, { ord:'kort', klass:'Adjektiv' },
+                { ord:'gata', klass:'Substantiv' }, { ord:'bygga', klass:'Verb' }, { ord:'smal', klass:'Adjektiv' },
                 { ord:'trädgård', klass:'Substantiv' }, { ord:'gräva', klass:'Verb' }, { ord:'söt', klass:'Adjektiv' },
                 { ord:'kompis', klass:'Substantiv' }, { ord:'klättra', klass:'Verb' }, { ord:'arg', klass:'Adjektiv' },
                 { ord:'park', klass:'Substantiv' }, { ord:'leka', klass:'Verb' }, { ord:'ledsen', klass:'Adjektiv' },
@@ -20362,13 +20389,13 @@
                 { ord:'cykel', klass:'Substantiv' }, { ord:'simma', klass:'Verb' }, { ord:'nyfiken', klass:'Adjektiv' },
                 { ord:'dator', klass:'Substantiv' }, { ord:'rita', klass:'Verb' }, { ord:'trött', klass:'Adjektiv' },
                 { ord:'jag', klass:'Pronomen' }, { ord:'de', klass:'Pronomen' }, { ord:'vi', klass:'Pronomen' },
-                { ord:'sakta', klass:'Adverb' }, { ord:'ofta', klass:'Adverb' }, { ord:'idag', klass:'Adverb' },
+                { ord:'hit', klass:'Adverb' }, { ord:'ofta', klass:'Adverb' }, { ord:'hemma', klass:'Adverb' },
                 { ord:'kompis', klass:'Substantiv' }, { ord:'cykla', klass:'Verb' }, { ord:'modig', klass:'Adjektiv' },
                 { ord:'skog', klass:'Substantiv' }, { ord:'skriva', klass:'Verb' }, { ord:'ivrig', klass:'Adjektiv' },
-                { ord:'stad', klass:'Substantiv' }, { ord:'fråga', klass:'Verb' }, { ord:'stolt', klass:'Adjektiv' },
+                { ord:'stad', klass:'Substantiv' }, { ord:'undra', klass:'Verb' }, { ord:'stolt', klass:'Adjektiv' },
                 { ord:'familj', klass:'Substantiv' }, { ord:'svara', klass:'Verb' }, { ord:'arg', klass:'Adjektiv' },
                 { ord:'idrott', klass:'Substantiv' }, { ord:'tänka', klass:'Verb' }, { ord:'lugn', klass:'Adjektiv' },
-                { ord:'resa', klass:'Substantiv' }, { ord:'lyssna', klass:'Verb' }, { ord:'spännande', klass:'Adjektiv' },
+                { ord:'semester', klass:'Substantiv' }, { ord:'lyssna', klass:'Verb' }, { ord:'spännande', klass:'Adjektiv' },
                 { ord:'natur', klass:'Substantiv' }, { ord:'hjälpa', klass:'Verb' }, { ord:'vänlig', klass:'Adjektiv' },
                 { ord:'han', klass:'Pronomen' }, { ord:'hon', klass:'Pronomen' }, { ord:'den', klass:'Pronomen' },
                 { ord:'snart', klass:'Adverb' }, { ord:'alltid', klass:'Adverb' }, { ord:'aldrig', klass:'Adverb' }, { ord:'gärna', klass:'Adverb' }
@@ -20378,7 +20405,7 @@
                 { ord:'bakom', klass:'Preposition' }, { ord:'känsla', klass:'Substantiv' }, { ord:'fundera', klass:'Verb' },
                 { ord:'ovanlig', klass:'Adjektiv' }, { ord:'dessutom', klass:'Adverb' }, { ord:'någon', klass:'Pronomen' },
                 { ord:'ansvar', klass:'Substantiv' }, { ord:'diskutera', klass:'Verb' }, { ord:'medveten', klass:'Adjektiv' },
-                { ord:'sällan', klass:'Adverb' }, { ord:'vår', klass:'Pronomen' },
+                { ord:'sällan', klass:'Adverb' }, { ord:'min', klass:'Pronomen' },
                 { ord:'möjlighet', klass:'Substantiv' }, { ord:'analysera', klass:'Verb' }, { ord:'komplex', klass:'Adjektiv' },
                 { ord:'erfarenhet', klass:'Substantiv' }, { ord:'reflektera', klass:'Verb' }, { ord:'betydelsefull', klass:'Adjektiv' },
                 { ord:'sammanhang', klass:'Substantiv' }, { ord:'samarbeta', klass:'Verb' }, { ord:'tillfällig', klass:'Adjektiv' },
@@ -20433,7 +20460,7 @@
                 { ord:'högt', typ:'motsats', svar:'lågt' },
                 { ord:'snäll', typ:'synonym', svar:'vänlig / god' }, { ord:'smart', typ:'synonym', svar:'klok / begåvad' },
                 { ord:'tung', typ:'motsats', svar:'lätt' }, { ord:'tyst', typ:'motsats', svar:'högljudd' },
-                { ord:'jobbig', typ:'synonym', svar:'besvärlig / ansträngande' }, { ord:'kul', typ:'synonym', svar:'roligt / trevligt' }
+                { ord:'jobbig', typ:'synonym', svar:'besvärlig / ansträngande' }, { ord:'kul', typ:'synonym', svar:'rolig / trevlig' }
             ],
             ak6: [
                 { ord:'modig', typ:'motsats', svar:'feg' }, { ord:'ärlig', typ:'motsats', svar:'oärlig' },
@@ -20457,7 +20484,7 @@
                 { f:'leo och sara spelar fotboll', r:'Leo och Sara spelar fotboll.', g:'Namn skrivs med stor bokstav' },
                 { f:'vi läste en bok av astrid lindgren', r:'Vi läste en bok av Astrid Lindgren.', g:'För- och efternamn skrivs med stor bokstav' },
                 { f:'vad heter din lärare', r:'Vad heter din lärare?', g:'Frågor slutar med frågetecken' },
-                { f:'vilken dag är det idag', r:'Vilken dag är det idag?', g:'Frågor slutar med frågetecken' },
+                { f:'vilken dag är det i dag', r:'Vilken dag är det i dag?', g:'Frågor slutar med frågetecken' },
                 { f:'har du sett min katt', r:'Har du sett min katt?', g:'Frågor slutar med frågetecken' },
                 { f:'vart ska du åka på sportlovet', r:'Vart ska du åka på sportlovet?', g:'Frågor slutar med frågetecken' },
                 { f:'vad roligt det var', r:'Vad roligt det var!', g:'Utrop slutar med utropstecken' },
@@ -20507,14 +20534,14 @@
             ak4: [
                 'det regnar ute', 'jag gillar att spela fotboll', 'min bästa kompis heter Alex',
                 'vi ska åka till mormor i helgen', 'skolan börjar klockan åtta', 'hunden heter bella',
-                'imorgon ska vi ha idrott', 'katten sitter i fönstret', 'vi läser en bok om rymden',
+                'i morgon ska vi ha idrott', 'katten sitter i fönstret', 'vi läser en bok om rymden',
                 'vi bakade kakor igår', 'min syster spelar piano', 'det snöar mycket i vinter',
                 'vi ska fira kalas på lördag', 'pappa lagar pannkakor till frukost'
             ],
             ak5: [
                 'vi cyklade till skolan och det regnade lite', 'min lillasyster gillar att rita och måla',
-                'vi ska ha matte och svenska idag', 'hunden sprang efter bollen i parken',
-                'jag glömde min matsäck hemma idag', 'vi åt lunch och sedan lekte vi ute',
+                'vi ska ha matte och svenska i dag', 'hunden sprang efter bollen i parken',
+                'jag glömde min matsäck hemma i dag', 'vi åt lunch och sedan lekte vi ute',
                 'min mamma jobbar på sjukhuset och min pappa är lärare',
                 'vi spelade fotboll efter skolan och sedan åt vi middag',
                 'min bror samlar på fotbollskort och har över hundra stycken',
@@ -20530,6 +20557,15 @@
                 'eftersom bussen var sen missade vi lektionens början'
             ]
         };
+        // Sätter ihop två ordled enligt svensk stavningsregel: skulle tre likadana konsonanter
+        // hamna i rad skrivs bara två (glass + strut = glasstrut, ägg + gula = äggula).
+        // Svaret visar också ordleden, och när regeln används förklaras den.
+        function svFoga(a, b){
+            const x=a.slice(-1).toLowerCase();
+            const tre = a.length>=2 && /[bcdfghjklmnpqrstvwxz]/.test(x) && a.slice(-2).toLowerCase()===x+x && b.charAt(0).toLowerCase()===x;
+            const ord = tre ? a.slice(0,-1)+b : a+b;
+            return ord + '   ('+a+' + '+b+(tre ? ' – tre '+x+' i rad blir två' : '')+')';
+        }
         const KLURIG_ORD = {
             ak4: [
                 { del1:'fot', del2:'boll', ledtrad:'Ett spel du sparkar på.' },
@@ -20576,10 +20612,10 @@
                 { del1:'yttrande', del2:'frihet', ledtrad:'Något viktigt i en demokrati, men som ofta saknas i en diktatur.' },
                 { del1:'miljö', del2:'vänlig', ledtrad:'Ett sätt att beskriva något som inte skadar naturen.' },
                 { del1:'framtids', del2:'tro', ledtrad:'Känslan av hopp och tillit inför det som komma skall.' },
-                { del1:'med', del2:'borgare', ledtrad:'En person som bor i en stad eller ett samhälle.' },
+                { del1:'med', del2:'borgare', ledtrad:'En person som tillhör ett land och till exempel har rätt att rösta där.' },
                 { del1:'jäm', del2:'ställdhet', ledtrad:'Att alla, oavsett kön, ska ha samma rättigheter och möjligheter.' },
                 { del1:'huvud', del2:'stad', ledtrad:'Den viktigaste staden i ett land, där regeringen ofta sitter.' },
-                { del1:'rätts', del2:'visning', ledtrad:'Det som sker i en domstol när en händelse ska utredas juridiskt.' }
+                { del1:'rätte', del2:'gång', ledtrad:'Det som sker i en domstol när en domare ska avgöra om någon är skyldig.' }
             ]
         };
 
@@ -20600,7 +20636,7 @@
         SYNONYM_PAR.ak6.push(
             { ord:'generös', typ:'motsats', svar:'snål' }, { ord:'ödmjuk', typ:'motsats', svar:'högfärdig / skrytsam' }, { ord:'förvånad', typ:'synonym', svar:'överraskad / häpen' },
             { ord:'ovanlig', typ:'synonym', svar:'sällsynt' }, { ord:'tacksam', typ:'motsats', svar:'otacksam' }, { ord:'frivillig', typ:'motsats', svar:'obligatorisk / tvungen' },
-            { ord:'samarbeta', typ:'synonym', svar:'jobba tillsammans' }, { ord:'ständig', typ:'synonym', svar:'konstant / jämn' }, { ord:'positiv', typ:'motsats', svar:'negativ' },
+            { ord:'samarbeta', typ:'synonym', svar:'jobba tillsammans' }, { ord:'ständig', typ:'synonym', svar:'konstant / oavbruten' }, { ord:'positiv', typ:'motsats', svar:'negativ' },
             { ord:'tillåta', typ:'motsats', svar:'förbjuda' }, { ord:'orolig', typ:'synonym', svar:'bekymrad / nervös' });
         SKRIVREGLER.ak4.push(
             { f:'mormor bor i umeå', r:'Mormor bor i Umeå.', g:'Städer skrivs med stor bokstav' },
@@ -20683,7 +20719,7 @@
                     { omrade:'Stavning', emoji:'✏️', klurig:false, fraga:'Vilket är rätt stavat: "'+(omvant?p.ratt:p.fel)+'" eller "'+(omvant?p.fel:p.ratt)+'"?', svar:p.ratt },
                     { omrade:'Synonymer & motsatsord', emoji:'🔁', klurig:false, fraga: y.typ==='motsats' ? ('Vad är motsatsen till "'+y.ord+'"?') : ('Ge ett ord med samma betydelse som "'+y.ord+'" (synonym).'), svar:y.svar },
                     { omrade:'Meningsbyggnad', emoji:'✍️', klurig:false, fraga:'Skriv meningen rätt med stora bokstäver och skiljetecken: "'+m.f+'"', svar:m.r+'\n📏 '+m.g },
-                    { omrade:'Ordgåta', emoji:'🧩', klurig:true, fraga:'Gåta: Jag är ett sammansatt ord. '+k.ledtrad+' Vad är jag?', svar:k.del1+k.del2 }
+                    { omrade:'Ordgåta', emoji:'🧩', klurig:true, fraga:'Gåta: Jag är ett sammansatt ord. '+k.ledtrad+' Vad är jag?', svar:svFoga(k.del1,k.del2) }
                 ]);
             }
         });
@@ -20707,7 +20743,7 @@
             },
             klurig: {
                 namn:'Ordgåta', emoji:'🧩',
-                gen: function(niva){ const k = val(KLURIG_ORD[niva]); return { fraga:'Gåta: Jag är ett sammansatt ord. '+k.ledtrad+' Vad är jag?', svar:k.del1+k.del2 }; }
+                gen: function(niva){ const k = val(KLURIG_ORD[niva]); return { fraga:'Gåta: Jag är ett sammansatt ord. '+k.ledtrad+' Vad är jag?', svar:svFoga(k.del1,k.del2) }; }
             }
         };
         const GRUNDOMRADEN = ['ordklass','stavning','synonym','mening'];
@@ -21153,7 +21189,7 @@
                 'Likbent triangel': '<svg viewBox="0 0 100 100"><polygon points="50,16 78,80 22,80" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/><line x1="50" y1="16" x2="36" y2="48" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="50" y1="16" x2="64" y2="48" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="2 2"/></svg>',
                 'Cirkel': '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#fee2e2" stroke="#dc2626" stroke-width="3"/></svg>',
                 'Rätvinklig triangel': '<svg viewBox="0 0 100 100"><polygon points="22,78 82,78 22,26" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/></svg>',
-                'Romb': '<svg viewBox="0 0 100 100"><polygon points="50,18 82,50 50,82 18,50" fill="#ede9fe" stroke="#7c3aed" stroke-width="3"/></svg>',
+                'Romb': '<svg viewBox="0 0 100 100"><polygon points="50,14 74,50 50,86 26,50" fill="#ede9fe" stroke="#7c3aed" stroke-width="3"/></svg>',
                 'Parallellogram': '<svg viewBox="0 0 100 100"><polygon points="30,30 86,30 70,70 14,70" fill="#ede9fe" stroke="#7c3aed" stroke-width="3"/></svg>',
                 'Femhörning': '<svg viewBox="0 0 100 100"><polygon points="50,16 84,42 71,82 29,82 16,42" fill="#fef9c3" stroke="#ca8a04" stroke-width="3"/></svg>',
                 'Sexhörning': '<svg viewBox="0 0 100 100"><polygon points="30,22 70,22 88,50 70,78 30,78 12,50" fill="#fef9c3" stroke="#ca8a04" stroke-width="3"/></svg>'
@@ -21168,16 +21204,16 @@
             };
             // Egenskaper: 2D -> hörn, sidor; 3D -> hörn, kanter, sidoytor
             const PROPS2D = {
-                'Kvadrat': {Hörn:4, Sidor:4, Extra:'Alla sidor lika långa, fyra räta vinklar'},
-                'Rektangel': {Hörn:4, Sidor:4, Extra:'Motstående sidor lika långa, fyra räta vinklar'},
-                'Liksidig triangel': {Hörn:3, Sidor:3, Extra:'Vinklarna är tillsammans 180°'},
-                'Likbent triangel': {Hörn:3, Sidor:3, Extra:'Två sidor är lika långa, och de två vinklarna vid basen är lika stora'},
-                'Cirkel': {Hörn:0, Sidor:'0 (en böjd kurva)', Extra:'Alla punkter lika långt från mitten'},
-                'Rätvinklig triangel': {Hörn:3, Sidor:3, Extra:'Har en rät vinkel (90°)'},
-                'Romb': {Hörn:4, Sidor:4, Extra:'Alla sidor lika långa, sneda vinklar'},
-                'Parallellogram': {Hörn:4, Sidor:4, Extra:'Motstående sidor parallella och lika långa'},
-                'Femhörning': {Hörn:5, Sidor:5, Extra:'Regelbunden: alla sidor och vinklar lika'},
-                'Sexhörning': {Hörn:6, Sidor:6, Extra:'Regelbunden: alla sidor och vinklar lika'}
+                'Kvadrat': {Hörn:4, Sidor:4, Vinklar:'4 räta (90°)', Extra:'Alla sidor lika långa, fyra räta vinklar'},
+                'Rektangel': {Hörn:4, Sidor:4, Vinklar:'4 räta (90°)', Extra:'Motstående sidor lika långa, fyra räta vinklar'},
+                'Liksidig triangel': {Hörn:3, Sidor:3, Vinklar:'3 spetsiga (alla 60°)', Extra:'Vinklarna är tillsammans 180°'},
+                'Likbent triangel': {Hörn:3, Sidor:3, Vinklar:'3 spetsiga här. Toppvinkeln kan även vara rät eller trubbig.', Extra:'Två sidor är lika långa, och de två vinklarna vid basen är lika stora'},
+                'Cirkel': {Hörn:0, Sidor:'0 (en böjd kurva)', Vinklar:'Inga vinklar', Extra:'Alla punkter lika långt från mitten'},
+                'Rätvinklig triangel': {Hörn:3, Sidor:3, Vinklar:'1 rät (90°) och 2 spetsiga', Extra:'Har en rät vinkel (90°)'},
+                'Romb': {Hörn:4, Sidor:4, Vinklar:'2 spetsiga och 2 trubbiga (motstående vinklar är lika stora)', Extra:'Alla sidor lika långa, sneda vinklar'},
+                'Parallellogram': {Hörn:4, Sidor:4, Vinklar:'2 spetsiga och 2 trubbiga (motstående vinklar är lika stora)', Extra:'Motstående sidor parallella och lika långa'},
+                'Femhörning': {Hörn:5, Sidor:5, Vinklar:'5 trubbiga (alla 108°)', Extra:'Regelbunden: alla sidor och vinklar lika'},
+                'Sexhörning': {Hörn:6, Sidor:6, Vinklar:'6 trubbiga (alla 120°)', Extra:'Regelbunden: alla sidor och vinklar lika'}
             };
             const PROPS3D = {
                 'Kub': {Hörn:8, Kanter:12, Sidoytor:6, Extra:'Alla sidoytor är lika stora kvadrater'},
@@ -22437,13 +22473,14 @@
         }
         function rita(p){
             rowsEl.innerHTML='';
-            typEl.textContent=(p.a==='e'?'EN-ord':'ETT-ord')+' · '+p.typ;
-            if(p.typ==='sv.wiktionary.org') typEl.insertAdjacentHTML('beforeend', wikSrcLink(p.sg));
             const P=practiceCb.checked;
+            // I Öva-läget får varken rubriken (EN-/ETT-ord) eller singularen avslöja artikeln
+            typEl.textContent=(P ? 'En eller ett?' : (p.a==='e'?'EN-ord':'ETT-ord'))+' · '+p.typ;
+            if(p.typ==='sv.wiktionary.org') typEl.insertAdjacentHTML('beforeend', wikSrcLink(p.sg));
             const art = p.a==='e' ? 'en' : 'ett';
             const artHtml = `<span class='sub-artikel ${p.a==='e'?'en':'ett'}'>${art.toUpperCase()}</span>`;
             rowsEl.appendChild(rad('Artikel','',false,P,artHtml));
-            rowsEl.appendChild(rad('Singular',art+' '+p.sg,true,false));
+            rowsEl.appendChild(rad('Singular',(P ? '___ ' : art+' ')+p.sg,true,false));
             rowsEl.appendChild(rad('Bestämd form',p.sgB,false,P));
             rowsEl.appendChild(rad('Plural',p.pl==='-'?'– (saknar vanlig plural)':'flera '+p.pl,false,P));
             if(p.pl!=='-' && p.plB && p.plB!=='-') rowsEl.appendChild(rad('Bestämd plural',p.plB,false,P));
@@ -31256,6 +31293,10 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
     // Varje flik bäddar in en av de FEM URSPRUNGLIGA, OFÖRÄNDRADE widget-funktionerna rakt av,
     // genom att tillfälligt byta ut den delade createWidget-funktionen mot en lättviktsversion
     // som bygger in innehållet i flikpanelen istället för att öppna en ny flytande widget.
+    // Kopia av Tid-knappen för rutan Matematik. Egen funktion behövs eftersom verktygsfickan
+    // känner igen knappar på deras onclick – två knappar med samma onclick skulle krocka.
+    function createTidMatte(){ return createTidMegaWidget(); }
+    window.createTidMatte = createTidMatte;
     function createTidMegaWidget(config){
         if(config===undefined) config=null;
         const body = createWidget('TID', 260, 'tid-mega-widget', config);
@@ -33574,6 +33615,7 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
         // Kö med AI-skapade exempel som ännu inte visats. Lever bara i minnet (sparas INTE),
         // så den försvinner när widgeten stängs/laddas om - och blandas aldrig med bankens exempel.
         let aiQueue = [];
+        const rmlSedda = new Set();   // uppgifter som redan visats i den här widgeten (så att 🎲 inte upprepar sig)
 
         let saveTimer=null;
         const stamp=()=>{ widgetElRef.dataset.rimlighet = JSON.stringify(state); };
@@ -33712,6 +33754,21 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
                     render(); persist();
                 };
                 btns.appendChild(nextQBtn);
+            } else {
+                // NYTT: slumpa direkt till nästa uppgift ur banken (utan att gå via Redigera).
+                // Vill man köra egna uppgifter använder man Redigera som förut.
+                const slumpNext=document.createElement('button'); slumpNext.className='kw-btn kw-btn-primary'; slumpNext.textContent='🎲 Nästa uppgift';
+                slumpNext.title='Slumpa en ny uppgift och nollställ rösterna';
+                slumpNext.onclick=()=>{
+                    rmlSedda.add(state.text);
+                    let pool = RIMLIGHET_BANK.filter(ex=>!rmlSedda.has(ex.text));
+                    if(!pool.length){ rmlSedda.clear(); rmlSedda.add(state.text); pool = RIMLIGHET_BANK.filter(ex=>ex.text!==state.text); }
+                    const ex = pool[Math.floor(Math.random()*pool.length)];
+                    state.text=ex.text; state.correct=ex.correct; state.motivering=ex.motivering;
+                    state.votesYes=0; state.votesNo=0; state.revealed=false; state.mode='play';
+                    render(); persist();
+                };
+                btns.appendChild(slumpNext);
             }
             root.appendChild(btns);
         }
@@ -38181,7 +38238,8 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
             "createMatteBegrepp()",         // MatteBegrepp
             "createEkvationsvag()",         // Ekvationsvågen
             "createVeckansProblem()",       // Veckans problem
-            "createGissaTalet()"            // Gissa talet
+            "createGissaTalet()",           // Gissa talet
+            "createTidMatte()"              // Tid (kopia av Tid i Verktyg – samma widget)
         ],
         'Svenska': [
             "createAlphabetWidget()",   // Alfabet
@@ -38292,6 +38350,16 @@ Utflykten blev en oförglömlig dag fylld av äventyr, frisk skogsluft och gemen
             });
             let layout = loadToolPocketLayout();
             if(!layout) layout = buildDefaultToolPocketLayout(btns.map(toolBtnId));
+            // NYTT: nya knappar som hör hemma i en viss ruta placeras där även i äldre sparade layouter
+            try {
+                const NYA_I_RUTA = { 'createTidMatte()':'Matematik' };
+                const finns = new Set(); layout.forEach(e=>{ if(!e) return; if(e.type==='btn') finns.add(e.id); if(e.type==='cat') (e.ids||[]).forEach(x=>finns.add(x)); });
+                Object.keys(NYA_I_RUTA).forEach(id=>{
+                    if(finns.has(id)) return;
+                    const cat = layout.find(e=>e && e.type==='cat' && String(e.label||'').trim().toLowerCase()===NYA_I_RUTA[id].toLowerCase());
+                    if(cat){ cat.ids = (cat.ids||[]).concat([id]); }
+                });
+            } catch(e){}
             const used = new Set();
             // FIX: bygg upp allt i en lös (odockad) fragment-behållare FÖRST, och töm/byt bara ut
             // det riktiga innehållet i fickan om HELA uppbyggnaden lyckades utan fel. Innan gjordes
