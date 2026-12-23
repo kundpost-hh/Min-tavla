@@ -9,7 +9,7 @@
     <!-- BUILD_VERSION sätts här, allra först, så den finns tillgänglig även för den lilla
          versionsbadgen längre ner i <body> (som annars skulle rendera innan huvudskriptet
          längre ner hunnit köras). Samma värde läses in i huvudskriptet nedan. -->
-    <script>window.BUILD_VERSION = '2026-12-21-ordova';</script>
+    <script>window.BUILD_VERSION = '2026-12-22-mobilstorlek';</script>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#1a73e8">
     <meta name="mobile-web-app-capable" content="yes">
@@ -6103,6 +6103,15 @@
     function serializeWidget(w){
                 const type = w.dataset.widgetType;
                 const state = { type: type, x: parseInt(w.style.left), y: parseInt(w.style.top), w: parseInt(w.style.width), h: parseInt(w.style.height), minimized: w.dataset.minimized === 'true', locked: w.classList.contains('locked'), data: {} };
+                // FIX 2026-12-22: har widgeten bara krympts/flyttats för att få plats på en liten skärm
+                // sparas den ursprungliga bredden/platsen. Har läraren själv ändrat den sparas det nya.
+                if (w.dataset.mtOrig) {
+                    try {
+                        const o = JSON.parse(w.dataset.mtOrig), c = JSON.parse(w.dataset.mtClamp);
+                        if (state.w === c.w) state.w = o.w;
+                        if (state.x === c.x) state.x = o.x;
+                    } catch(e){}
+                }
 
                 if (type === 'KLISTERLAPP') { state.data.title = w.querySelector('.sticky-title-input')?.value || ''; state.data.text = w.querySelector('.sticky-textarea')?.value || ''; }
                 else if (type === 'TEXTEDITOR') { state.data.html = w.querySelector('.editor-content')?.innerHTML || ''; }
@@ -6540,6 +6549,12 @@
                 widget.style.width = _wWidth + 'px';
                 _cx = Math.max(8, Math.min(config.x, _vw - _wWidth - 8));
                 _cy = (config.y < 4) ? Math.max(-((config.h || 1200) / 2), config.y) : config.y;
+                // FIX 2026-12-22: kom ihåg den riktiga storleken/platsen. Anpassningen till mobilen är
+                // bara tillfällig visning och får inte sparas – annars krymper widgetarna på datorn.
+                if (_wWidth !== config.w || _cx !== config.x) {
+                    widget.dataset.mtOrig = JSON.stringify({ x: config.x, w: config.w });
+                    widget.dataset.mtClamp = JSON.stringify({ x: _cx, w: _wWidth });
+                }
             }
             widget.style.top = _cy + 'px'; widget.style.left = _cx + 'px'; if(_cy < 0){ setTimeout(()=>{ const m = widgetMinTop(widget); if((parseInt(widget.style.top)||0) < m) widget.style.top = m + 'px'; }, 0); }
             if(config.locked) widget.classList.add('locked');
